@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ScopeX — CodeAstra India 2026 Round 2 Submission</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; line-height: 1.55; max-width: 820px; margin: 40px auto; padding: 0 24px; }
+    h1 { font-size: 26px; margin-bottom: 4px; color: #1e1b4b; }
+    h2 { font-size: 17px; margin-top: 26px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; color: #312e81; }
+    p, li { font-size: 13px; color: #334155; }
+    .meta { font-size: 12px; color: #475569; margin-bottom: 18px; }
+    .principle { background: #eef2ff; border-left: 4px solid #4f46e5; padding: 10px 14px; font-weight: 600; font-size: 13px; color: #1e1b4b; margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+    th { background: #f8fafc; font-weight: 600; }
+    code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>ScopeX — Evidence-Backed Project Scope &amp; Brief Builder</h1>
+  <div class="meta">
+    <strong>Event:</strong> CodeAstra India 2026 — Round 2 &nbsp;|&nbsp;
+    <strong>Team ID:</strong> vp755523900 &nbsp;|&nbsp;
+    <strong>Developer:</strong> Vipin Singh Panwar
+  </div>
+
+  <div class="principle">
+    Core Principle: AI MAY SUGGEST. EVIDENCE MUST SUPPORT. HUMANS MUST APPROVE.
+  </div>
+
+  <h2>1. Problem Being Solved &amp; Target Users</h2>
+  <p>
+    Freelancers, small software teams, student developers, and non-technical clients often start projects from vague messages such as:
+    <em>"I need an e-commerce website with a modern design, online payment and admin panel. Please complete it next week."</em>
+    Misunderstood requirements lead to rework, missed deadlines, and scope disputes. ScopeX converts vague client requests into an evidence-backed project scope before development begins.
+  </p>
+
+  <h2>2. ScopeX Solution &amp; Main Workflow</h2>
+  <ol>
+    <li><strong>Paste Client Request:</strong> Choose project type and optional AI consent, or click <em>Try Sample Request</em>.</li>
+    <li><strong>Analyze &amp; Verify Quotes:</strong> Backend extracts requirements and checks every quote verbatim against the original client message.</li>
+    <li><strong>Scope Ledger:</strong> Review <code>STATED</code>, <code>UNCLEAR</code>, <code>MISSING</code>, and <code>SUGGESTED</code> items; edit titles/interpretations; approve or reject manually.</li>
+    <li><strong>Missing Decisions &amp; Client Questions:</strong> Review deterministic project-type checklists and copy prioritized plain-English questions.</li>
+    <li><strong>Deliverables &amp; Editable Brief:</strong> Confirm deliverables and export a 13-section client-ready brief (.md, .txt, clipboard, or print PDF).</li>
+  </ol>
+
+  <h2>3. Evidence-Backed Scope Ledger &amp; Quote Verification</h2>
+  <p>
+    Implemented in <code>server/src/services/quoteVerifier.ts</code>, every extracted requirement is matched against the original client text using exact and whitespace-normalized matching (recovering the exact original wording). If a quote cannot be verified, it is cleared, marked <strong>Unsupported</strong>, and downgraded to <code>UNCLEAR</code> or <code>SUGGESTED</code>.
+  </p>
+
+  <h2>4. Status System &amp; Human Approval</h2>
+  <table>
+    <tr><th>Status / State</th><th>Meaning</th></tr>
+    <tr><td><code>STATED</code></td><td>Clearly appears in the client message with verified quote.</td></tr>
+    <tr><td><code>UNCLEAR</code></td><td>Mentioned in the message but incomplete or ambiguous (e.g., "online payment", "next week").</td></tr>
+    <tr><td><code>MISSING</code></td><td>Important project-type decision not mentioned by the client (no invented quote).</td></tr>
+    <tr><td><code>SUGGESTED</code></td><td>Recommendation without direct client wording; excluded from confirmed brief unless approved.</td></tr>
+    <tr><td><code>APPROVED</code></td><td>Separate human-only approval state; never auto-set by AI or deterministic rules.</td></tr>
+  </table>
+
+  <h2>5. Architecture &amp; Technology Stack</h2>
+  <ul>
+    <li><strong>Frontend:</strong> React 19, Vite, TypeScript, Tailwind CSS, React Router, Lucide Icons, browser <code>localStorage</code>.</li>
+    <li><strong>Backend:</strong> Node.js, Express.js, TypeScript, Zod validation, Helmet, CORS, Express Rate Limit.</li>
+    <li><strong>AI &amp; Fallback:</strong> Replaceable <code>AIProvider</code> interface (optional free-tier Gemini REST API) + full deterministic TypeScript fallback engine.</li>
+  </ul>
+
+  <h2>6. Testing Performed &amp; Observed Results</h2>
+  <p>
+    Automated Vitest suites (<code>npm run test:all</code>) passed all <strong>17 tests</strong> (13 backend API/engine tests + 4 frontend workflow tests):
+  </p>
+  <ul>
+    <li>Vague e-commerce sample, clear website requirements, short request, ambiguous deadline, and contradictory requirements.</li>
+    <li>Missing payment information detection and prioritized question generation.</li>
+    <li>Prompt injection detection without secret leakage, AI unavailable fallback, invalid JSON fallback, and unverified quote downgrade.</li>
+    <li>Frontend empty-input validation, Scope Ledger approval, brief exclusion of rejected items, and <code>localStorage</code> persistence.</li>
+  </ul>
+
+  <h2>7. Known Limitations (Round 2)</h2>
+  <ul>
+    <li>Drafts are stored in browser <code>localStorage</code> (no cloud database or multi-device sync in Round 2).</li>
+    <li>External AI extraction requires a server-side free-tier <code>GEMINI_API_KEY</code>; without it, the deterministic engine handles all analysis.</li>
+  </ul>
+
+  <h2>8. Planned Round 3 Improvements</h2>
+  <ul>
+    <li><strong>Change Impact Analysis:</strong> Rule-based dependency tracking when an approved requirement changes.</li>
+    <li><strong>Client Approval Portal:</strong> Secure, expiring share links for clients to answer questions and approve scope without an account.</li>
+    <li><strong>Definition of Done &amp; Styled PDF Export:</strong> Measurable acceptance criteria generated per approved requirement.</li>
+  </ul>
+</body>
+</html>
