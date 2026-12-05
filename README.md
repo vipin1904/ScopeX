@@ -108,7 +108,7 @@ NODE_ENV=development
 CORS_ORIGIN=http://localhost:5173
 # Optional: leave blank to use the built-in deterministic engine
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 ### 3. Run Frontend & Backend Together
