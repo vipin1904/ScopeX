@@ -5,6 +5,7 @@ server/node_modules/
 # Build outputs
 dist/
 server/dist/
+*.tsbuildinfo
 
 # Environment variables
 .env
