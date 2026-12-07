@@ -19,12 +19,14 @@ Clients frequently send vague project requests (e.g., *"I need an e-commerce web
 
 ## Implemented Features (Round 2 MVP)
 
-1. **Request Input & Sample Demo (`/`):**
+1. **Request Input & 3 Demo Scenarios (`/`):**
    - Paste any client message, choose a project type (`Website`, `E-commerce website`, `Mobile application`, `General software project`, `Other`), and opt in/out of external AI processing.
-   - Includes **Try Sample Request** for an instant walkthrough without an API key.
-2. **Backend Quote Verification (`server/src/services/quoteVerifier.ts`):**
-   - Every extracted requirement's quotation is verified against the original client message (exact and whitespace-normalized matching while preserving exact original wording).
-   - Unverified quotations are marked **Unsupported** and downgraded to `UNCLEAR` or `SUGGESTED`.
+   - Includes **3 ready-to-use demo scenarios** (E-commerce Website, Mobile Application, Business Website) that run through the live backend analysis engine without an API key, plus a **"Why ScopeX?"** comparison.
+2. **Advanced Ambiguity & Possible-Conflict Detection (`server/src/services/ambiguityAnalyzer.ts`):**
+   - Detects vague words (`modern`, `professional`, `premium`, `fast`, `simple`, `scalable`, etc.), relative dates (`next week`, `within two weeks`, `ASAP`), incomplete technical specs, and possible conflicts (e.g., public access vs mandatory registration), each with exact phrase, position, explanation, and suggested question.
+3. **Backend Quote Verification & Evidence Traceability (`server/src/services/quoteVerifier.ts`):**
+   - Every extracted requirement's quotation is checked verbatim against the original client message with exact character positions (`startIndex`–`endIndex`), and highlighted directly in the Original Client Request panel when selected.
+   - Clearly separates **Verified Quote**, **Interpretation**, and **Human Approval**. Unverified quotations are marked **Unsupported** and downgraded to `UNCLEAR` or `SUGGESTED`.
 3. **Requirement Classification & Scope Ledger:**
    - Statuses: `STATED`, `UNCLEAR`, `MISSING`, `SUGGESTED`.
    - Separate human `Approval` state (`Pending Approval`, `APPROVED`, `REJECTED`).

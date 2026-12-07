@@ -4,16 +4,19 @@
   <meta charset="utf-8" />
   <title>ScopeX — CodeAstra India 2026 Round 2 Submission</title>
   <style>
-    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; line-height: 1.55; max-width: 820px; margin: 40px auto; padding: 0 24px; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; line-height: 1.55; max-width: 820px; margin: 36px auto; padding: 0 24px; }
     h1 { font-size: 26px; margin-bottom: 4px; color: #1e1b4b; }
-    h2 { font-size: 17px; margin-top: 26px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; color: #312e81; }
+    h2 { font-size: 17px; margin-top: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; color: #312e81; page-break-after: avoid; }
     p, li { font-size: 13px; color: #334155; }
-    .meta { font-size: 12px; color: #475569; margin-bottom: 18px; }
+    .meta { font-size: 12px; color: #475569; margin-bottom: 16px; }
     .principle { background: #eef2ff; border-left: 4px solid #4f46e5; padding: 10px 14px; font-weight: 600; font-size: 13px; color: #1e1b4b; margin: 14px 0; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
     th { background: #f8fafc; font-weight: 600; }
     code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+    .shot { margin: 14px 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; page-break-inside: avoid; }
+    .shot img { width: 100%; display: block; }
+    .shot-cap { background: #f8fafc; padding: 6px 10px; font-size: 11px; color: #475569; border-top: 1px solid #e2e8f0; }
   </style>
 </head>
 <body>
@@ -21,7 +24,8 @@
   <div class="meta">
     <strong>Event:</strong> CodeAstra India 2026 — Round 2 &nbsp;|&nbsp;
     <strong>Team ID:</strong> vp755523900 &nbsp;|&nbsp;
-    <strong>Developer:</strong> Vipin Singh Panwar
+    <strong>Developer:</strong> Vipin Singh Panwar &nbsp;|&nbsp;
+    <strong>Repo:</strong> github.com/vipin1904/ScopeX
   </div>
 
   <div class="principle">
@@ -30,64 +34,64 @@
 
   <h2>1. Problem Being Solved &amp; Target Users</h2>
   <p>
-    Freelancers, small software teams, student developers, and non-technical clients often start projects from vague messages such as:
-    <em>"I need an e-commerce website with a modern design, online payment and admin panel. Please complete it next week."</em>
-    Misunderstood requirements lead to rework, missed deadlines, and scope disputes. ScopeX converts vague client requests into an evidence-backed project scope before development begins.
+    Freelancers, small software teams, student developers, and non-technical clients often start projects from vague messages. Misunderstood requirements lead to rework, missed deadlines, and scope disputes. ScopeX converts vague client requests into an evidence-backed project scope before development begins.
   </p>
 
-  <h2>2. ScopeX Solution &amp; Main Workflow</h2>
+  <h2>2. Main Workflow &amp; Differentiation ("Why ScopeX?")</h2>
+  <p>
+    Unlike a normal AI summary that rewrites a message and mixes assumptions with facts, ScopeX preserves the original request, verifies every quotation in backend code, separates <code>STATED</code>, <code>UNCLEAR</code>, <code>MISSING</code>, and <code>SUGGESTED</code> items, and requires human approval before generating an editable 13-section project brief.
+  </p>
   <ol>
-    <li><strong>Paste Client Request:</strong> Choose project type and optional AI consent, or click <em>Try Sample Request</em>.</li>
-    <li><strong>Analyze &amp; Verify Quotes:</strong> Backend extracts requirements and checks every quote verbatim against the original client message.</li>
-    <li><strong>Scope Ledger:</strong> Review <code>STATED</code>, <code>UNCLEAR</code>, <code>MISSING</code>, and <code>SUGGESTED</code> items; edit titles/interpretations; approve or reject manually.</li>
-    <li><strong>Missing Decisions &amp; Client Questions:</strong> Review deterministic project-type checklists and copy prioritized plain-English questions.</li>
-    <li><strong>Deliverables &amp; Editable Brief:</strong> Confirm deliverables and export a 13-section client-ready brief (.md, .txt, clipboard, or print PDF).</li>
+    <li><strong>Paste Client Request or Load 1 of 3 Demo Scenarios:</strong> E-commerce Website, Mobile Application, or Business Website.</li>
+    <li><strong>Analyze, Detect Ambiguities &amp; Verify Quotes:</strong> Backend extracts requirements, flags vague words / relative dates / possible conflicts, and records exact character positions.</li>
+    <li><strong>Evidence Traceability &amp; Scope Ledger:</strong> Separates <em>Verified Quote</em>, <em>Interpretation</em>, and <em>Human Approval</em>; highlights selected quotes directly in the original message.</li>
+    <li><strong>Smart Scope Completeness Summary:</strong> Live counts of verified quotes, stated/unclear/missing items, pending approvals, and critical unanswered questions.</li>
+    <li><strong>Questions, Deliverables &amp; Editable Brief:</strong> Prioritized plain-English client questions, labeled deliverables, and copy/download/print brief export.</li>
   </ol>
 
-  <h2>3. Evidence-Backed Scope Ledger &amp; Quote Verification</h2>
-  <p>
-    Implemented in <code>server/src/services/quoteVerifier.ts</code>, every extracted requirement is matched against the original client text using exact and whitespace-normalized matching (recovering the exact original wording). If a quote cannot be verified, it is cleared, marked <strong>Unsupported</strong>, and downgraded to <code>UNCLEAR</code> or <code>SUGGESTED</code>.
-  </p>
+  <h2>3. Working Product Screenshots</h2>
+  <div class="shot">
+    <img src="screenshots/01-home-input.png" alt="ScopeX Home Input Screen" />
+    <div class="shot-cap">Figure 1: Home Input Screen with 3 Demo Scenarios and "Why ScopeX?" comparison.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/02-workspace-ledger.png" alt="ScopeX Workspace and Scope Ledger" />
+    <div class="shot-cap">Figure 2: Workspace showing Workflow Progress, Highlighted Original Request, Completeness Summary, Ambiguity Findings, and Scope Ledger.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/03-project-brief.png" alt="ScopeX Editable Project Brief" />
+    <div class="shot-cap">Figure 3: Editable 13-Section Project Brief with Clipboard Copy Confirmation &amp; Export Options.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/04-mobile-responsive.png" alt="ScopeX Mobile Responsive View" />
+    <div class="shot-cap">Figure 4: Mobile Responsive Layout (390x844) with zero horizontal page overflow.</div>
+  </div>
 
-  <h2>4. Status System &amp; Human Approval</h2>
-  <table>
-    <tr><th>Status / State</th><th>Meaning</th></tr>
-    <tr><td><code>STATED</code></td><td>Clearly appears in the client message with verified quote.</td></tr>
-    <tr><td><code>UNCLEAR</code></td><td>Mentioned in the message but incomplete or ambiguous (e.g., "online payment", "next week").</td></tr>
-    <tr><td><code>MISSING</code></td><td>Important project-type decision not mentioned by the client (no invented quote).</td></tr>
-    <tr><td><code>SUGGESTED</code></td><td>Recommendation without direct client wording; excluded from confirmed brief unless approved.</td></tr>
-    <tr><td><code>APPROVED</code></td><td>Separate human-only approval state; never auto-set by AI or deterministic rules.</td></tr>
-  </table>
-
-  <h2>5. Architecture &amp; Technology Stack</h2>
+  <h2>4. Architecture &amp; Technology Stack</h2>
   <ul>
     <li><strong>Frontend:</strong> React 19, Vite, TypeScript, Tailwind CSS, React Router, Lucide Icons, browser <code>localStorage</code>.</li>
     <li><strong>Backend:</strong> Node.js, Express.js, TypeScript, Zod validation, Helmet, CORS, Express Rate Limit.</li>
-    <li><strong>AI &amp; Fallback:</strong> Replaceable <code>AIProvider</code> interface (optional free-tier Gemini REST API) + full deterministic TypeScript fallback engine.</li>
+    <li><strong>AI &amp; Fallback:</strong> Replaceable <code>AIProvider</code> interface (optional free-tier Gemini <code>gemini-3.5-flash-lite</code>) + full deterministic TypeScript engine.</li>
   </ul>
 
-  <h2>6. Testing Performed &amp; Observed Results</h2>
+  <h2>5. 20-Case Evaluation &amp; Automated Test Results</h2>
   <p>
-    Automated Vitest suites (<code>npm run test:all</code>) passed all <strong>17 tests</strong> (13 backend API/engine tests + 4 frontend workflow tests):
+    All <strong>18 automated test cases</strong> (4 frontend + 13 backend scenario tests + 1 20-case evaluation suite) passed after final edits. Actual observed metrics across the 20-case dataset (<code>docs/EVALUATION_REPORT.md</code>):
   </p>
-  <ul>
-    <li>Vague e-commerce sample, clear website requirements, short request, ambiguous deadline, and contradictory requirements.</li>
-    <li>Missing payment information detection and prioritized question generation.</li>
-    <li>Prompt injection detection without secret leakage, AI unavailable fallback, invalid JSON fallback, and unverified quote downgrade.</li>
-    <li>Frontend empty-input validation, Scope Ledger approval, brief exclusion of rejected items, and <code>localStorage</code> persistence.</li>
-  </ul>
+  <table>
+    <tr><th>Evaluation Dimension</th><th>Observed Result</th></tr>
+    <tr><td>Quote Verification (verbatim + char offset match)</td><td><strong>67 / 67 (100%)</strong></td></tr>
+    <tr><td>Unsupported Claims Labelled <code>STATED</code></td><td><strong>0</strong></td></tr>
+    <tr><td>Expected Requirement Coverage</td><td><strong>46 / 48 (95.8%)</strong></td></tr>
+    <tr><td>Missing-Decision Detection</td><td><strong>27 / 28 (96.4%)</strong></td></tr>
+    <tr><td>Ambiguity &amp; Possible-Conflict Detection</td><td><strong>23 / 25 (92.0%)</strong></td></tr>
+    <tr><td>Question Relevance</td><td><strong>26 / 28 (92.9%)</strong></td></tr>
+  </table>
 
-  <h2>7. Known Limitations (Round 2)</h2>
+  <h2>6. Known Limitations &amp; Planned Round 3 Improvements</h2>
   <ul>
-    <li>Drafts are stored in browser <code>localStorage</code> (no cloud database or multi-device sync in Round 2).</li>
-    <li>External AI extraction requires a server-side free-tier <code>GEMINI_API_KEY</code>; without it, the deterministic engine handles all analysis.</li>
-  </ul>
-
-  <h2>8. Planned Round 3 Improvements</h2>
-  <ul>
-    <li><strong>Change Impact Analysis:</strong> Rule-based dependency tracking when an approved requirement changes.</li>
-    <li><strong>Client Approval Portal:</strong> Secure, expiring share links for clients to answer questions and approve scope without an account.</li>
-    <li><strong>Definition of Done &amp; Styled PDF Export:</strong> Measurable acceptance criteria generated per approved requirement.</li>
+    <li><strong>Round 2 Limitations:</strong> Drafts are stored in browser <code>localStorage</code>; external AI requires a server-side <code>GEMINI_API_KEY</code> (deterministic engine runs without it).</li>
+    <li><strong>Planned Round 3 Improvements:</strong> (1) Change Impact Analysis, (2) Client Approval Portal with expiring tokens, (3) Definition of Done &amp; styled PDF export.</li>
   </ul>
 </body>
 </html>
