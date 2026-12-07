@@ -135,15 +135,51 @@ Tests cover:
 
 ---
 
-## Deployment (Free Tier)
+## Deployment (Free Tier — Step-by-Step)
 
-1. **Backend (Render Free Web Service):**
-   - Connect this repository to Render using `render.yaml` (Root Directory: `server`, Build: `npm install && npm run build`, Start: `npm start`).
-   - Set `CORS_ORIGIN` to your deployed frontend URL (e.g., `https://scopex.vercel.app`).
-   - Optionally set `GEMINI_API_KEY` if you want external AI extraction enabled.
-2. **Frontend (Vercel Free Hobby Plan):**
-   - Import the repository root in Vercel (`vercel.json` is included for SPA routes).
-   - Set environment variable `VITE_API_URL` to your Render backend URL (e.g., `https://scopex-api.onrender.com`).
+You can deploy ScopeX publicly for **$0 (no credit card required)** using **Render** (backend) and **Vercel** (frontend).
+
+### Step 1: Deploy Backend on Render (Free Web Service)
+1. Go to **[dashboard.render.com](https://dashboard.render.com/)** and sign in with **GitHub**.
+2. Click **New +** → **Web Service** → select **`vipin1904/ScopeX`**.
+3. Set these exact fields:
+   - **Name:** `scopex-api`
+   - **Branch:** `main`
+   - **Root Directory:** `server`
+   - **Runtime:** `Node`
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `npm start`
+   - **Instance Type:** **Free**
+4. Under **Environment Variables**, add:
+   - `NODE_ENV` = `production`
+   - `GEMINI_API_KEY` = *(optional — paste your free Google AI Studio key, or leave blank to use the deterministic engine)*
+   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+   - `CORS_ORIGIN` = `http://localhost:5173` *(you will update this in Step 3)*
+5. Click **Create Web Service** and wait until status is **Live**.
+6. Copy your backend URL (example: `https://scopex-api.onrender.com`) and test `https://scopex-api.onrender.com/api/health` in your browser.
+
+### Step 2: Deploy Frontend on Vercel (Free Hobby Plan)
+1. Go to **[vercel.com](https://vercel.com/)** and sign in with **GitHub**.
+2. Click **Add New...** → **Project** → import **`vipin1904/ScopeX`**.
+3. Keep these settings:
+   - **Framework Preset:** `Vite`
+   - **Root Directory:** `.` (default)
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. Open **Environment Variables** and add:
+   - **Name:** `VITE_API_URL`
+   - **Value:** `https://scopex-api.onrender.com` *(your exact Render URL from Step 1)*
+5. Click **Deploy** and copy your live frontend URL (example: `https://scope-x.vercel.app`).
+
+### Step 3: Connect CORS on Render
+1. Go back to **Render Dashboard** → **`scopex-api`** → **Environment**.
+2. Update `CORS_ORIGIN` to your exact Vercel URL (example: `https://scope-x.vercel.app`).
+3. Save changes (Render redeploys automatically in ~1 minute).
+
+### Step 4: Verify in an Incognito Browser
+1. Open your Vercel URL in an **Incognito / Private** window.
+2. Click **Sample 1: E-commerce Website** → **Analyze Request** (first request on Render Free may take ~30–50s to wake up).
+3. Test editing/approving a requirement and clicking **Copy Full Brief**.
 
 ---
 
