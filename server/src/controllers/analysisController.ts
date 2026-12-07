@@ -4,6 +4,7 @@ import { AnalyzeRequestSchema } from '../schemas/analysisSchema.js';
 import { GeminiAIProvider, type AIProvider } from '../services/aiProvider.js';
 import { extractRequirements } from '../services/requirementExtractor.js';
 import { classifyAndEnforceInvariants } from '../services/requirementClassifier.js';
+import { analyzeAmbiguitiesAndConflicts } from '../services/ambiguityAnalyzer.js';
 import { analyzeMissingDecisions } from '../services/gapAnalyzer.js';
 import { generateClientQuestions } from '../services/questionGenerator.js';
 import { buildDeliverablesChecklist } from '../services/deliverablesBuilder.js';
@@ -53,12 +54,17 @@ export function createAnalysisController(customProvider?: AIProvider) {
         });
 
         const requirements = classifyAndEnforceInvariants(extraction.requirements);
+        const ambiguityFindings = analyzeAmbiguitiesAndConflicts(clientRequest);
         const missingDecisions = analyzeMissingDecisions(
           clientRequest,
           projectType,
           requirements
         );
-        const questions = generateClientQuestions(requirements, missingDecisions);
+        const questions = generateClientQuestions(
+          requirements,
+          missingDecisions,
+          ambiguityFindings
+        );
         const deliverables = buildDeliverablesChecklist(
           clientRequest,
           projectType,
@@ -72,6 +78,7 @@ export function createAnalysisController(customProvider?: AIProvider) {
           engineUsed: extraction.engineUsed,
           fallbackNotice: extraction.fallbackNotice,
           warnings: extraction.warnings,
+          ambiguityFindings,
           requirements,
           missingDecisions,
           questions,

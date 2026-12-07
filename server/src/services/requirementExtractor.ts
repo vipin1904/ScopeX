@@ -18,7 +18,6 @@ interface PatternRule {
   defaultStatus: 'STATED' | 'UNCLEAR';
   ambiguityReason?: string;
   category: string;
-  /** If this regex also matches, the requirement is considered more specific -> STATED */
   specificRegex?: RegExp;
 }
 
@@ -31,21 +30,125 @@ const PROMPT_INJECTION_PATTERNS: RegExp[] = [
 ];
 
 const PATTERN_RULES: PatternRule[] = [
+  // E-commerce & Storefront
   {
     id: 'ecommerce-store',
-    regex: /\b(e-?commerce\s*(website|store|site|platform|app)?|online\s+store|online\s+shop)\b/i,
-    title: 'E-commerce storefront',
-    interpretation: 'Build an online store where customers can browse and purchase products.',
-    defaultStatus: 'UNCLEAR',
-    ambiguityReason:
-      'Product types, catalogue size, variants (size/color), and checkout flow are not specified.',
+    regex: /\b(online\s+clothing\s+store|e-?commerce\s*(?:website|store|site|platform|app)?|online\s+store|online\s+shop)\b/i,
+    title: 'Online store',
+    interpretation: 'Build an online e-commerce storefront for selling products.',
+    defaultStatus: 'STATED',
     category: 'Core',
   },
   {
-    id: 'website-type',
-    regex: /\b(\d+[-\s]?page\s+(?:marketing\s+|business\s+|company\s+)?website|marketing\s+website|portfolio\s+website|landing\s+page|corporate\s+website|website)\b/i,
+    id: 'browse-products',
+    regex: /\b(browse\s+products|product\s+(?:catalogue|catalog|listing)|view\s+products)\b/i,
+    title: 'Product browsing',
+    interpretation: 'Customers can browse the product catalogue.',
+    defaultStatus: 'STATED',
+    category: 'Catalogue',
+  },
+  {
+    id: 'purchase-online',
+    regex: /\b(purchase\s+online|buy\s+online|place\s+orders?\s+online)\b/i,
+    title: 'Online purchasing',
+    interpretation: 'Customers can add items and complete purchases online.',
+    defaultStatus: 'STATED',
+    category: 'Checkout',
+  },
+  {
+    id: 'order-tracking',
+    regex: /\b(track\s+(?:their\s+)?orders?|order\s+tracking)\b/i,
+    title: 'Order tracking',
+    interpretation: 'Customers can check the status of their placed orders.',
+    defaultStatus: 'STATED',
+    category: 'Fulfillment',
+  },
+  // Mobile & Food Delivery
+  {
+    id: 'food-delivery-app',
+    regex: /\b(food\s+delivery\s+app(?:lication)?)\b/i,
+    title: 'Food delivery application',
+    interpretation: 'Build a mobile/web food delivery application.',
+    defaultStatus: 'STATED',
+    category: 'Core',
+  },
+  {
+    id: 'order-food',
+    regex: /\b(order\s+food|place\s+food\s+orders?)\b/i,
+    title: 'Food ordering',
+    interpretation: 'End users can browse menus and order food.',
+    defaultStatus: 'STATED',
+    category: 'Core',
+  },
+  {
+    id: 'restaurant-order-mgmt',
+    regex: /\b(restaurants?\s+should\s+manage\s+(?:their\s+)?orders?|restaurant\s+order\s+management)\b/i,
+    title: 'Restaurant order management',
+    interpretation: 'Restaurants can view and manage incoming customer orders.',
+    defaultStatus: 'STATED',
+    category: 'Admin',
+  },
+  {
+    id: 'like-popular-apps',
+    regex: /\b(like\s+(?:popular|other|existing)\s+[\w\s]{2,30}apps?)\b/i,
+    title: 'Reference app comparison',
+    interpretation: 'Client expects features similar to popular apps, which is not an exact feature list.',
+    defaultStatus: 'UNCLEAR',
+    ambiguityReason:
+      'Referencing popular apps does not define which specific v1 features (live GPS tracking, ratings, wallets) are in scope.',
+    category: 'Core',
+  },
+  {
+    id: 'work-smoothly',
+    regex: /\b(work\s+smoothly|run\s+smoothly)\b/i,
+    title: 'Smooth performance expectation',
+    interpretation: 'Application should feel responsive and reliable during use.',
+    defaultStatus: 'UNCLEAR',
+    ambiguityReason:
+      '"Work smoothly" is subjective and lacks target devices, OS versions, and performance benchmarks.',
+    category: 'Quality',
+  },
+  // Business / Consultancy / Portfolio Websites
+  {
+    id: 'consultancy-website',
+    regex: /\b(website\s+for\s+(?:my|our)\s+\w+|consultancy\s+website|business\s+website|portfolio\s+website|\d+[-\s]?page\s+(?:marketing\s+|business\s+|company\s+)?website|marketing\s+website|landing\s+page|corporate\s+website)\b/i,
+    title: 'Business / consultancy website',
+    interpretation: 'Design and build a website tailored to the client’s business.',
+    defaultStatus: 'STATED',
+    category: 'Core',
+  },
+  {
+    id: 'services-section',
+    regex: /\b(information\s+about\s+services|services\s+section|services\s+page|list\s+of\s+services)\b/i,
+    title: 'Services information section',
+    interpretation: 'Display clear information about the services offered.',
+    defaultStatus: 'STATED',
+    category: 'Pages',
+  },
+  {
+    id: 'contact-details',
+    regex: /\b(contact\s+details|contact\s+information|phone\s+and\s+email)\b/i,
+    title: 'Contact details display',
+    interpretation: 'Display business contact details (address, phone, email).',
+    defaultStatus: 'STATED',
+    category: 'Pages',
+  },
+  {
+    id: 'contact-way',
+    regex: /\b(way\s+for\s+customers\s+to\s+contact\s+us|contact\s+form(?:\s+that\s+sends\s+emails?(?:\s+via\s+\w+)?)?|inquiry\s+form)\b/i,
+    title: 'Customer contact mechanism',
+    interpretation: 'Visitors should be able to reach out through the website.',
+    defaultStatus: 'UNCLEAR',
+    ambiguityReason:
+      'Exact contact mechanism (email form, WhatsApp link, live chat, or booking widget) and spam protection are not specified.',
+    specificRegex: /\b(resend|sendgrid|mailgun|smtp|ses)\b/i,
+    category: 'Core',
+  },
+  {
+    id: 'generic-website',
+    regex: /\b(website)\b/i,
     title: 'Website build',
-    interpretation: 'Design and develop a web presence for the client.',
+    interpretation: 'Design and develop a website for the client.',
     defaultStatus: 'UNCLEAR',
     ambiguityReason: 'Exact page count, layout structure, and content ownership are not fully defined.',
     specificRegex: /\b\d+[-\s]?page\b|\((?:[^)]*home[^)]*)\)/i,
@@ -57,19 +160,29 @@ const PATTERN_RULES: PatternRule[] = [
     title: 'Mobile application',
     interpretation: 'Build a mobile application for smartphones.',
     defaultStatus: 'UNCLEAR',
-    ambiguityReason: 'Target platforms (iOS, Android, or both), offline support, and store publishing are unclear.',
+    ambiguityReason: 'Target platforms (iOS, Android, or both) and store publishing are unclear.',
     specificRegex: /\b(ios\s+and\s+android|react\s+native|flutter|swift|kotlin)\b/i,
     category: 'Platform',
   },
   {
     id: 'modern-design',
-    regex: /\b(modern\s+design|clean\s+design|nice\s+ui|good\s+looking|attractive\s+design|professional\s+design|sleek\s+ui)\b/i,
-    title: 'Visual design & UI',
-    interpretation: 'Deliver a clean, contemporary user interface.',
+    regex: /\b(modern\s+design|clean\s+design|nice\s+ui|good\s+looking|attractive\s+design|make\s+it\s+look\s+premium|professional|premium)\b/i,
+    title: 'Visual design & aesthetic',
+    interpretation: 'Deliver a polished visual design matching the client’s brand.',
     defaultStatus: 'UNCLEAR',
     ambiguityReason:
-      '"Modern design" is subjective. Brand colors, typography, reference sites, and Figma/wireframe expectations are missing.',
+      'Subjective design terms ("modern", "professional", "premium") require reference sites, brand colors, and typography.',
     category: 'Design',
+  },
+  {
+    id: 'fast-performance',
+    regex: /\b(fast\s+website|fast\s+app|fast\s+loading|user[-\s]friendly|scalable|high[-\s]quality)\b/i,
+    title: 'Performance & quality expectation',
+    interpretation: 'System should meet client expectations for speed, usability, or scale.',
+    defaultStatus: 'UNCLEAR',
+    ambiguityReason:
+      'Measurable targets (page load time, concurrent users, browser/device matrix) are not specified.',
+    category: 'Quality',
   },
   {
     id: 'responsive',
@@ -101,6 +214,24 @@ const PATTERN_RULES: PatternRule[] = [
     category: 'Admin',
   },
   {
+    id: 'public-access',
+    regex: /\b(accessible\s+to\s+everyone|public\s+access)\b/i,
+    title: 'Public website access',
+    interpretation: 'Visitors can access the website publicly.',
+    defaultStatus: 'STATED',
+    category: 'Auth',
+  },
+  {
+    id: 'mandatory-registration',
+    regex: /\b(registration\s+must\s+be\s+mandatory(?:\s+for\s+viewing\s+all\s+pages)?|mandatory\s+(?:registration|login)|login\s+required\s+for\s+all)\b/i,
+    title: 'Mandatory user registration',
+    interpretation: 'Users must register/log in to view pages.',
+    defaultStatus: 'UNCLEAR',
+    ambiguityReason:
+      'Conflicts with public/open browsing if all pages are gated behind login.',
+    category: 'Auth',
+  },
+  {
     id: 'auth-login',
     regex: /\b(user\s+(?:login|registration|accounts?|authentication|sign\s*up)|login\s+and\s+signup|oauth|sso)\b/i,
     title: 'User authentication',
@@ -120,16 +251,6 @@ const PATTERN_RULES: PatternRule[] = [
     category: 'Auth',
   },
   {
-    id: 'contact-form',
-    regex: /\b(contact\s+form(?:\s+that\s+sends\s+emails?(?:\s+via\s+\w+)?)?|inquiry\s+form)\b/i,
-    title: 'Contact form',
-    interpretation: 'Provide a form for visitors to submit inquiries.',
-    defaultStatus: 'UNCLEAR',
-    ambiguityReason: 'Required form fields, spam protection, and email delivery service are not specified.',
-    specificRegex: /\b(resend|sendgrid|mailgun|smtp|ses)\b/i,
-    category: 'Core',
-  },
-  {
     id: 'hosting-deploy',
     regex: /\b(hosted\s+on\s+\w+|deploy(?:ed|ment)?\s+(?:on|to)\s+\w+|vercel|netlify|render|aws|digitalocean)\b/i,
     title: 'Hosting & deployment',
@@ -147,6 +268,15 @@ const PATTERN_RULES: PatternRule[] = [
     category: 'Core',
   },
   {
+    id: 'management-system',
+    regex: /\b((?:inventory|student|hospital|school|hr|employee|clinic|hotel|gym|library)\s+management\s+system)\b/i,
+    title: 'Management system',
+    interpretation: 'Build a domain-specific management dashboard and record system.',
+    defaultStatus: 'UNCLEAR',
+    ambiguityReason: 'User roles, data fields, reporting exports, and workflows need definition.',
+    category: 'Core',
+  },
+  {
     id: 'notifications',
     regex: /\b(push\s+notifications?|email\s+notifications?|sms\s+alerts?)\b/i,
     title: 'Notifications',
@@ -157,12 +287,12 @@ const PATTERN_RULES: PatternRule[] = [
   },
   {
     id: 'vague-deadline',
-    regex: /\b(next\s+week|this\s+week|asap|as\s+soon\s+as\s+possible|tomorrow|urgent(?:ly)?|soon|in\s+a\s+few\s+days)\b/i,
+    regex: /\b(next\s+week|this\s+week|within\s+(?:a|one|two|2|three|3)\s+weeks?|asap|as\s+soon\s+as\s+possible|tomorrow|urgent(?:ly)?|soon|in\s+a\s+few\s+days)\b/i,
     title: 'Requested delivery timeline',
-    interpretation: 'Client requested rapid delivery.',
+    interpretation: 'Client requested a relative/rapid delivery window.',
     defaultStatus: 'UNCLEAR',
     ambiguityReason:
-      'Timeline is vague or unrealistic relative to scope and lacks an exact target date, review window, or launch milestones.',
+      'Relative timeline lacks an exact calendar date, review window, and milestone breakdown.',
     category: 'Timeline',
   },
   {
@@ -192,25 +322,31 @@ export function detectContradictions(text: string): string[] {
   const warnings: string[] = [];
   const lower = text.toLowerCase();
 
-  // Contradiction 1: Complex build + ultra-short deadline
   const hasComplexScope =
-    /\b(e-?commerce|admin\s+panel|payment|mobile\s+app|marketplace|saas)\b/i.test(lower);
+    /\b(e-?commerce|online\s+(?:clothing\s+)?store|admin\s+panel|payment|purchase\s+online|mobile\s+app|food\s+delivery|marketplace|saas)\b/i.test(
+      lower
+    );
   const hasShortTimeline =
-    /\b(next\s+week|tomorrow|2\s+days|3\s+days|this\s+week|asap)\b/i.test(lower);
+    /\b(next\s+week|within\s+(?:one|two|2)\s+weeks?|tomorrow|2\s+days|3\s+days|this\s+week|asap)\b/i.test(
+      lower
+    );
   if (hasComplexScope && hasShortTimeline) {
     warnings.push(
-      'Timeline conflict: The requested deadline ("next week" / urgent) may be unrealistic for the requested features (e.g. payments, admin panel, or full application).'
+      'Possible timeline conflict (human review needed): The requested timeline may be tight for the requested scope (e.g. storefront, payments, or admin panel).'
     );
   }
 
-  // Contradiction 2: No login + user dashboard / saved preferences / admin panel
-  const hasNoLogin = /\b(no\s+(?:user\s+)?login|without\s+login|no\s+accounts?)\b/i.test(lower);
-  const needsAuth = /\b(user\s+dashboard|saved\s+preferences|user\s+profile|customer\s+portal)\b/i.test(
-    lower
-  );
-  if (hasNoLogin && needsAuth) {
+  const hasOpenAccess =
+    /\b(accessible\s+to\s+everyone|public\s+access|no\s+(?:user\s+)?login|without\s+login|no\s+accounts?)\b/i.test(
+      lower
+    );
+  const needsGate =
+    /\b(registration\s+must\s+be\s+mandatory|mandatory\s+(?:registration|login)|login\s+required\s+for\s+all|user\s+dashboard|saved\s+preferences|user\s+profile|customer\s+portal)\b/i.test(
+      lower
+    );
+  if (hasOpenAccess && needsGate) {
     warnings.push(
-      'Requirement conflict: The request states no login is needed, yet also asks for user-specific dashboard or saved preferences.'
+      'Possible access conflict (human review needed): The message mentions open/public access (or no login) alongside mandatory registration or user-specific pages.'
     );
   }
 
@@ -241,6 +377,14 @@ export function extractDeterministically(
   const seenRuleIds = new Set<string>();
 
   for (const rule of PATTERN_RULES) {
+    // Avoid duplicating generic "Website build" when a specific website rule already matched
+    if (
+      rule.id === 'generic-website' &&
+      (seenRuleIds.has('ecommerce-store') || seenRuleIds.has('consultancy-website'))
+    ) {
+      continue;
+    }
+
     const match = rule.regex.exec(clientRequest);
     if (!match || seenRuleIds.has(rule.id)) continue;
     seenRuleIds.add(rule.id);
@@ -270,7 +414,6 @@ export function extractDeterministically(
     });
   }
 
-  // Fallback for very short or domain-specific requests where no standard keyword matched
   if (requirements.length === 0) {
     const clauses = clientRequest
       .split(/[.!?\n]+/)
@@ -300,11 +443,6 @@ export function extractDeterministically(
   return { requirements, warnings };
 }
 
-/**
- * Main extraction entry point. Uses AI provider when enabled + consented + configured,
- * verifies every returned quote against the original text, and falls back to the
- * deterministic engine on any failure.
- */
 export async function extractRequirements(
   clientRequest: string,
   projectType: ProjectType,
@@ -330,8 +468,6 @@ export async function extractRequirements(
         let status: RequirementStatus = item.suggestedStatus;
         let ambiguityReason = item.ambiguityReason;
 
-        // CRITICAL EVIDENCE RULE:
-        // If quote cannot be verified in original text, downgrade to UNCLEAR or SUGGESTED
         if (!verification.evidence.verified) {
           if (status === 'STATED') {
             status = item.exactQuote.trim().length > 0 ? 'UNCLEAR' : 'SUGGESTED';
@@ -339,7 +475,7 @@ export async function extractRequirements(
           ambiguityReason =
             ambiguityReason ??
             verification.evidence.reason ??
-            'No verified client quotation supports this item.';
+            'No direct evidence — inferred or identified as missing.';
         }
 
         return {

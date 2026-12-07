@@ -29,10 +29,10 @@ const WEBSITE_CHECKLIST: ChecklistTemplate[] = [
     coveredBy: /\b(hosting|domain|vercel|netlify|render|aws|hosted\s+on)\b/i,
   },
   {
-    title: 'Content and images',
+    title: 'Branding, content, and design references',
     category: 'Content',
-    whyItMatters: 'Prevents delays waiting on copywriting, logos, and photography from the client.',
-    coveredBy: /\b(copywriting|content\s+provided|images\s+provided|brand\s+assets|figma)\b/i,
+    whyItMatters: 'Prevents delays waiting on copywriting, logos, brand colors, and reference designs from the client.',
+    coveredBy: /\b(copywriting|content\s+provided|images\s+provided|brand\s+assets|brand\s+guidelines|figma|reference\s+sites?)\b/i,
   },
   {
     title: 'Responsive design',
@@ -159,6 +159,12 @@ const MOBILE_APP_CHECKLIST: ChecklistTemplate[] = [
     category: 'Platform',
     whyItMatters: 'Camera, location, or storage permissions require store review justification.',
     coveredBy: /\b(camera|location|gps|microphone|permissions)\b/i,
+  },
+  {
+    title: 'Payment method',
+    category: 'Payments',
+    whyItMatters: 'Clarifies whether in-app payments (UPI, cards, wallets) or cash-on-delivery are required.',
+    coveredBy: /\b(stripe|razorpay|paypal|upi|card\s+payments?|payment\s+method|in-app\s+purchase)\b/i,
   },
   {
     title: 'App publishing',

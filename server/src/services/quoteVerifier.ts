@@ -5,10 +5,6 @@ export interface QuoteVerificationResult {
   evidence: EvidenceVerification;
 }
 
-/**
- * Normalize smart quotes, dashes, and collapse whitespace while keeping
- * a mapping from each normalized character back to its index in the original string.
- */
 function buildNormalizedIndexMap(input: string): {
   normalized: string;
   indexMap: number[];
@@ -20,7 +16,6 @@ function buildNormalizedIndexMap(input: string): {
   for (let i = 0; i < input.length; i++) {
     let ch = input[i];
 
-    // Normalize common smart quotes and dashes
     if (ch === '\u2018' || ch === '\u2019') ch = "'";
     else if (ch === '\u201C' || ch === '\u201D') ch = '"';
     else if (ch === '\u2013' || ch === '\u2014') ch = '-';
@@ -38,7 +33,6 @@ function buildNormalizedIndexMap(input: string): {
     }
   }
 
-  // Trim trailing space if present
   if (normalized.endsWith(' ')) {
     normalized = normalized.slice(0, -1);
     indexMap.pop();
@@ -59,7 +53,7 @@ function normalizeQuery(query: string): string {
 
 /**
  * Verifies that a candidate quotation actually appears in the original client message.
- * Preserves the exact original wording when a normalized match is found.
+ * Preserves the exact original wording and records character offsets for traceability.
  */
 export function verifyQuote(
   originalRequest: string,
@@ -73,23 +67,26 @@ export function verifyQuote(
       evidence: {
         verified: false,
         matchType: 'none',
-        reason: 'No quotation from the original client message was provided.',
+        reason: 'No direct evidence — inferred or identified as missing.',
       },
     };
   }
 
   // 1. Exact substring match
-  if (originalRequest.includes(trimmedCandidate)) {
+  const exactIndex = originalRequest.indexOf(trimmedCandidate);
+  if (exactIndex !== -1) {
     return {
       exactQuote: trimmedCandidate,
       evidence: {
         verified: true,
         matchType: 'exact',
+        startIndex: exactIndex,
+        endIndex: exactIndex + trimmedCandidate.length,
       },
     };
   }
 
-  // 2. Whitespace/case-normalized match, recovering exact original slice
+  // 2. Whitespace/case-normalized match, recovering exact original slice & offsets
   const { normalized, indexMap } = buildNormalizedIndexMap(originalRequest);
   const normQuery = normalizeQuery(trimmedCandidate);
 
@@ -98,14 +95,21 @@ export function verifyQuote(
     if (matchIndex !== -1) {
       const origStart = indexMap[matchIndex];
       const origEnd = indexMap[matchIndex + normQuery.length - 1] + 1;
-      const recoveredSlice = originalRequest.slice(origStart, origEnd).trim();
+      const recoveredSlice = originalRequest.slice(origStart, origEnd);
+      const leadingTrim = recoveredSlice.length - recoveredSlice.trimStart().length;
+      const trailingTrim = recoveredSlice.length - recoveredSlice.trimEnd().length;
+      const finalStart = origStart + leadingTrim;
+      const finalEnd = origEnd - trailingTrim;
+      const trimmedSlice = recoveredSlice.trim();
 
-      if (recoveredSlice.length >= 2) {
+      if (trimmedSlice.length >= 2) {
         return {
-          exactQuote: recoveredSlice,
+          exactQuote: trimmedSlice,
           evidence: {
             verified: true,
             matchType: 'normalized',
+            startIndex: finalStart,
+            endIndex: finalEnd,
           },
         };
       }

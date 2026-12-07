@@ -13,6 +13,8 @@ export interface EvidenceVerification {
   verified: boolean;
   matchType: 'exact' | 'normalized' | 'none';
   reason?: string;
+  startIndex?: number;
+  endIndex?: number;
 }
 
 export interface RequirementItem {
@@ -29,6 +31,24 @@ export interface RequirementItem {
   category?: string;
   /** IDs of related requirements/deliverables for Round 3 change impact analysis */
   relatedIds?: string[];
+}
+
+export type AmbiguityKind =
+  | 'vague_word'
+  | 'ambiguous_requirement'
+  | 'possible_conflict'
+  | 'relative_date'
+  | 'incomplete_spec';
+
+export interface AmbiguityFinding {
+  id: string;
+  kind: AmbiguityKind;
+  phrase: string;
+  startIndex: number;
+  endIndex: number;
+  explanation: string;
+  suggestedQuestion: string;
+  priority: QuestionPriority;
 }
 
 export interface MissingDecisionItem {
@@ -71,6 +91,7 @@ export interface AnalysisResult {
   engineUsed: 'ai' | 'deterministic';
   fallbackNotice?: string;
   warnings: string[];
+  ambiguityFindings: AmbiguityFinding[];
   requirements: RequirementItem[];
   missingDecisions: MissingDecisionItem[];
   questions: ClientQuestionItem[];

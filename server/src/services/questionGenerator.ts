@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type {
+  AmbiguityFinding,
   ClientQuestionItem,
   MissingDecisionItem,
   QuestionPriority,
@@ -31,15 +32,15 @@ const SPECIFIC_QUESTION_TEMPLATES: QuestionTemplate[] = [
     priority: 'High',
   },
   {
-    pattern: /timeline|deadline|next\s*week|delivery/i,
+    pattern: /timeline|deadline|next\s*week|two\s*weeks|delivery/i,
     question:
-      'What is your target launch date, and can we break the delivery into an initial MVP followed by additional features if needed?',
+      'What is your exact target calendar launch date, and can we break the delivery into an initial MVP followed by additional features if needed?',
     whyItMatters:
       'Aligns feature scope with a realistic schedule and avoids rushed or incomplete work.',
     priority: 'High',
   },
   {
-    pattern: /design|ui|visual|brand/i,
+    pattern: /design|ui|visual|brand|modern|professional|premium/i,
     question:
       'Do you have brand colors, a logo, or 2–3 reference websites whose style you like?',
     whyItMatters:
@@ -55,7 +56,7 @@ const SPECIFIC_QUESTION_TEMPLATES: QuestionTemplate[] = [
     priority: 'High',
   },
   {
-    pattern: /shipping|delivery|fulfillment/i,
+    pattern: /shipping|delivery|fulfillment|track/i,
     question:
       'How should shipping be calculated (free, flat rate, or live courier rates), and which regions do you deliver to?',
     whyItMatters:
@@ -63,9 +64,9 @@ const SPECIFIC_QUESTION_TEMPLATES: QuestionTemplate[] = [
     priority: 'Medium',
   },
   {
-    pattern: /auth|login|registration|users?\s+and\s+roles/i,
+    pattern: /auth|login|registration|users?\s+and\s+roles|mandatory/i,
     question:
-      'Should users be required to create an account, or should guest access be allowed? Which login methods (email, OTP, Google) do you prefer?',
+      'Should users be required to create an account, or should guest/public access be allowed? Which login methods (email, OTP, Google) do you prefer?',
     whyItMatters:
       'Authentication flow affects user onboarding, security, and password recovery.',
     priority: 'Medium',
@@ -101,17 +102,32 @@ function matchTemplate(text: string): QuestionTemplate | undefined {
 }
 
 /**
- * Generates plain-English, prioritized client questions from UNCLEAR requirements
- * and MISSING decisions. Deduplicates similar questions.
+ * Generates plain-English, prioritized client questions from ambiguity/conflict findings,
+ * UNCLEAR requirements, and MISSING decisions. Deduplicates similar questions.
  */
 export function generateClientQuestions(
   requirements: RequirementItem[],
-  missingDecisions: MissingDecisionItem[]
+  missingDecisions: MissingDecisionItem[],
+  ambiguityFindings: AmbiguityFinding[] = []
 ): ClientQuestionItem[] {
   const questions: ClientQuestionItem[] = [];
   const seenQuestions = new Set<string>();
 
-  // 1. Questions from UNCLEAR requirements
+  // 1. Questions from high-signal ambiguity & possible-conflict findings
+  for (const finding of ambiguityFindings) {
+    if (seenQuestions.has(finding.suggestedQuestion)) continue;
+    seenQuestions.add(finding.suggestedQuestion);
+
+    questions.push({
+      id: `q_${crypto.randomUUID().slice(0, 8)}`,
+      question: finding.suggestedQuestion,
+      relatedRequirement: `Phrase: "${finding.phrase}"`,
+      whyItMatters: finding.explanation,
+      priority: finding.priority,
+    });
+  }
+
+  // 2. Questions from UNCLEAR requirements
   for (const req of requirements) {
     if (req.status !== 'UNCLEAR') continue;
 
@@ -136,7 +152,7 @@ export function generateClientQuestions(
     });
   }
 
-  // 2. Questions from MISSING decisions (prioritize top high/medium items)
+  // 3. Questions from MISSING decisions
   for (const miss of missingDecisions) {
     if (miss.status !== 'MISSING') continue;
 
@@ -157,7 +173,6 @@ export function generateClientQuestions(
     });
   }
 
-  // Sort High -> Medium -> Low
   const weight: Record<QuestionPriority, number> = { High: 0, Medium: 1, Low: 2 };
   return questions.sort((a, b) => weight[a.priority] - weight[b.priority]);
 }
