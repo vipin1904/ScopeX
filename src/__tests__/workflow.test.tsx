@@ -23,7 +23,7 @@ describe('RequestInputForm', () => {
     );
     expect(onAnalyze).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /try sample request/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sample 1: e-commerce website/i }));
     const textarea = screen.getByLabelText(/client message/i) as HTMLTextAreaElement;
     expect(textarea.value).toBe(SAMPLE_CLIENT_REQUEST);
   });

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import {
   Check,
   Edit3,
+  Eye,
   Plus,
   Save,
+  ShieldCheck,
   Trash2,
   UserCheck,
   X,
@@ -21,10 +23,17 @@ import type {
 
 interface ScopeLedgerProps {
   requirements: RequirementItem[];
+  selectedId?: string | null;
+  onSelect?: (req: RequirementItem) => void;
   onChange: (updated: RequirementItem[]) => void;
 }
 
-export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
+export function ScopeLedger({
+  requirements,
+  selectedId,
+  onSelect,
+  onChange,
+}: ScopeLedgerProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editInterpretation, setEditInterpretation] = useState('');
@@ -34,6 +43,9 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
   const [newTitle, setNewTitle] = useState('');
   const [newInterpretation, setNewInterpretation] = useState('');
   const [newQuote, setNewQuote] = useState('');
+
+  const selectedReq =
+    requirements.find((r) => r.id === selectedId) ?? requirements[0] ?? null;
 
   const startEdit = (req: RequirementItem) => {
     setEditingId(req.id);
@@ -66,8 +78,11 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
     );
   };
 
-  const handleDelete = (id: string) => {
-    onChange(requirements.filter((r) => r.id !== id));
+  const handleDelete = (req: RequirementItem) => {
+    if (!window.confirm(`Delete requirement "${req.title}" from the Scope Ledger?`)) {
+      return;
+    }
+    onChange(requirements.filter((r) => r.id !== req.id));
   };
 
   const handleAddManual = (e: React.FormEvent) => {
@@ -88,7 +103,7 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
         matchType: 'none',
         reason: quote
           ? 'Manually entered by user.'
-          : 'Added manually without a client quotation.',
+          : 'No direct evidence — added manually without a client quotation.',
       },
       category: 'Manual',
     };
@@ -108,7 +123,7 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
             Scope Ledger
           </h2>
           <p className="text-xs text-slate-600">
-            AI suggestions require human approval. Rejected items are excluded from the final brief.
+            Click any row to highlight its source quotation above and inspect Evidence Traceability below.
           </p>
         </div>
         <button
@@ -124,7 +139,7 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
       {showAddForm && (
         <form
           onSubmit={handleAddManual}
-          className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3"
+          className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4"
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -206,26 +221,34 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
               {requirements.map((req) => {
                 const isEditing = editingId === req.id;
                 const isRejected = req.approvalStatus === 'REJECTED';
+                const isSelected = selectedReq?.id === req.id;
 
                 return (
                   <tr
                     key={req.id}
-                    className={`align-top transition-colors ${
-                      isRejected ? 'bg-slate-50/70 opacity-65' : 'hover:bg-slate-50/50'
+                    onClick={() => onSelect?.(req)}
+                    className={`cursor-pointer align-top transition-colors ${
+                      isSelected
+                        ? 'bg-indigo-50/40'
+                        : isRejected
+                          ? 'bg-slate-50/70 opacity-65'
+                          : 'hover:bg-slate-50/70'
                     }`}
                   >
-                    {/* Requirement Title */}
                     <td className="px-4 py-3.5 font-medium text-slate-900">
                       {isEditing ? (
                         <input
                           type="text"
                           value={editTitle}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={(e) => setEditTitle(e.target.value)}
                           className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
                         />
                       ) : (
                         <div>
-                          <div>{req.title}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span>{req.title}</span>
+                          </div>
                           {req.humanEdited && (
                             <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600">
                               <UserCheck className="h-3 w-3" /> Human edited
@@ -235,25 +258,32 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                       )}
                     </td>
 
-                    {/* Original Client Quotation */}
                     <td className="max-w-[200px] px-4 py-3.5 text-xs text-slate-700">
                       {req.exactQuote ? (
-                        <blockquote className="rounded border-l-2 border-indigo-400 bg-slate-50 px-2.5 py-1.5 italic text-slate-800">
-                          "{req.exactQuote}"
-                        </blockquote>
+                        <div>
+                          <blockquote className="rounded border-l-2 border-indigo-400 bg-slate-50 px-2.5 py-1.5 italic text-slate-800">
+                            "{req.exactQuote}"
+                          </blockquote>
+                          {typeof req.evidence.startIndex === 'number' &&
+                            typeof req.evidence.endIndex === 'number' && (
+                              <span className="mt-1 block text-[10px] text-slate-400">
+                                Position: chars {req.evidence.startIndex}–{req.evidence.endIndex}
+                              </span>
+                            )}
+                        </div>
                       ) : (
-                        <span className="text-slate-400 italic">
-                          No direct quote
+                        <span className="italic text-slate-400">
+                          No direct evidence
                         </span>
                       )}
                     </td>
 
-                    {/* Interpretation */}
                     <td className="max-w-[260px] px-4 py-3.5 text-slate-700">
                       {isEditing ? (
                         <textarea
                           rows={2}
                           value={editInterpretation}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={(e) => setEditInterpretation(e.target.value)}
                           className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
                         />
@@ -269,7 +299,6 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                       )}
                     </td>
 
-                    {/* Evidence Verification */}
                     <td className="px-4 py-3.5">
                       <EvidenceBadge evidence={req.evidence} />
                       {!req.evidence.verified && req.evidence.reason && (
@@ -279,11 +308,11 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                       )}
                     </td>
 
-                    {/* Status */}
                     <td className="px-4 py-3.5">
                       {isEditing ? (
                         <select
                           value={editStatus}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={(e) =>
                             setEditStatus(e.target.value as RequirementStatus)
                           }
@@ -299,19 +328,21 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                       )}
                     </td>
 
-                    {/* Approval */}
                     <td className="px-4 py-3.5">
                       <ApprovalStatusBadge status={req.approvalStatus} />
                     </td>
 
-                    {/* Actions */}
-                    <td className="px-4 py-3.5 text-right">
+                    <td
+                      className="px-4 py-3.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {isEditing ? (
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => saveEdit(req.id)}
                             title="Save changes"
+                            aria-label="Save changes"
                             className="rounded-md bg-indigo-600 p-1.5 text-white hover:bg-indigo-700"
                           >
                             <Save className="h-3.5 w-3.5" />
@@ -320,6 +351,7 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                             type="button"
                             onClick={() => setEditingId(null)}
                             title="Cancel"
+                            aria-label="Cancel edit"
                             className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -358,6 +390,7 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                               )
                             }
                             title="Reject requirement"
+                            aria-label={`Reject ${req.title}`}
                             className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -367,6 +400,7 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
                             type="button"
                             onClick={() => startEdit(req)}
                             title="Edit requirement"
+                            aria-label={`Edit ${req.title}`}
                             className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
@@ -374,8 +408,9 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
 
                           <button
                             type="button"
-                            onClick={() => handleDelete(req.id)}
+                            onClick={() => handleDelete(req)}
                             title="Delete requirement"
+                            aria-label={`Delete ${req.title}`}
                             className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -389,6 +424,80 @@ export function ScopeLedger({ requirements, onChange }: ScopeLedgerProps) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* Evidence Traceability Panel */}
+      {selectedReq && (
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-indigo-600" />
+              <h3 className="text-sm font-semibold text-slate-900">
+                Evidence Traceability: {selectedReq.title}
+              </h3>
+            </div>
+            <div className="flex items-center gap-2">
+              <RequirementStatusBadge status={selectedReq.status} />
+              <ApprovalStatusBadge status={selectedReq.approvalStatus} />
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
+                1. Verified Quote
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Proves these exact words exist in the client message (not that our interpretation is right).
+              </p>
+              <div className="mt-2 text-xs font-medium text-slate-900">
+                {selectedReq.exactQuote ? (
+                  <>
+                    <span className="italic">"{selectedReq.exactQuote}"</span>
+                    {typeof selectedReq.evidence.startIndex === 'number' && (
+                      <span className="mt-1 block text-[11px] text-slate-500">
+                        Position: chars {selectedReq.evidence.startIndex}–
+                        {selectedReq.evidence.endIndex} ({selectedReq.evidence.matchType})
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-rose-700">
+                    No direct evidence — inferred or identified as missing.
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                2. Interpretation &amp; Status Reason
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                What ScopeX thinks those words mean and why it received its status.
+              </p>
+              <p className="mt-2 text-xs text-slate-800">{selectedReq.interpretation}</p>
+              {selectedReq.ambiguityReason && (
+                <p className="mt-1 text-[11px] text-amber-800">
+                  Status reason: {selectedReq.ambiguityReason}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                3. Human Approval
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Only a human can accept or reject this interpretation before it enters confirmed scope.
+              </p>
+              <div className="mt-2">
+                <ApprovalStatusBadge status={selectedReq.approvalStatus} />
+              </div>
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );

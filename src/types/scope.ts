@@ -13,6 +13,8 @@ export interface EvidenceVerification {
   verified: boolean;
   matchType: 'exact' | 'normalized' | 'none';
   reason?: string;
+  startIndex?: number;
+  endIndex?: number;
 }
 
 export interface RequirementItem {
@@ -28,6 +30,24 @@ export interface RequirementItem {
   evidence: EvidenceVerification;
   category?: string;
   relatedIds?: string[];
+}
+
+export type AmbiguityKind =
+  | 'vague_word'
+  | 'ambiguous_requirement'
+  | 'possible_conflict'
+  | 'relative_date'
+  | 'incomplete_spec';
+
+export interface AmbiguityFinding {
+  id: string;
+  kind: AmbiguityKind;
+  phrase: string;
+  startIndex: number;
+  endIndex: number;
+  explanation: string;
+  suggestedQuestion: string;
+  priority: QuestionPriority;
 }
 
 export interface MissingDecisionItem {
@@ -71,6 +91,7 @@ export interface ScopeDraft {
   engineUsed: 'ai' | 'deterministic';
   fallbackNotice?: string;
   warnings: string[];
+  ambiguityFindings?: AmbiguityFinding[];
   requirements: RequirementItem[];
   missingDecisions: MissingDecisionItem[];
   questions: ClientQuestionItem[];
@@ -88,5 +109,32 @@ export const PROJECT_TYPE_OPTIONS: Array<{ value: ProjectType; label: string }> 
   { value: 'other', label: 'Other' },
 ];
 
-export const SAMPLE_CLIENT_REQUEST =
-  'I need an e-commerce website with a modern design, online payment and admin panel. Please complete it next week.';
+export interface DemoScenario {
+  id: string;
+  label: string;
+  projectType: ProjectType;
+  text: string;
+}
+
+export const DEMO_SCENARIOS: DemoScenario[] = [
+  {
+    id: 'ecommerce',
+    label: 'Sample 1: E-commerce Website',
+    projectType: 'ecommerce',
+    text: 'I want an online clothing store with a modern design. Customers should be able to browse products, purchase online and track their orders. I also need an admin panel. Please finish it within two weeks.',
+  },
+  {
+    id: 'mobile_app',
+    label: 'Sample 2: Mobile Application',
+    projectType: 'mobile_app',
+    text: 'I need a food delivery application like popular food delivery apps. Users should order food and restaurants should manage their orders. The app should work smoothly.',
+  },
+  {
+    id: 'business_website',
+    label: 'Sample 3: Business Website',
+    projectType: 'website',
+    text: 'Create a professional website for my consultancy. I need information about services, contact details and a way for customers to contact us. Make it look premium.',
+  },
+];
+
+export const SAMPLE_CLIENT_REQUEST = DEMO_SCENARIOS[0].text;

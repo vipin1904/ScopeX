@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { OpenDecisionsSummary } from '../components/OpenDecisionsSummary';
 import { OriginalRequestPanel } from '../components/OriginalRequestPanel';
+import { StatusLegend, WorkflowProgress } from '../components/WorkflowProgress';
+import { AmbiguityFindingsPanel } from '../features/analysis/AmbiguityFindingsPanel';
 import { ProjectBriefEditor } from '../features/brief/ProjectBriefEditor';
 import { DeliverablesChecklist } from '../features/deliverables/DeliverablesChecklist';
 import { MissingDecisionsList } from '../features/ledger/MissingDecisionsList';
@@ -21,7 +23,9 @@ import { ClientQuestionsList } from '../features/questions/ClientQuestionsList';
 import { deleteDraft, getDraftById, saveDraft } from '../services/draftStorage';
 import {
   PROJECT_TYPE_OPTIONS,
+  type AmbiguityFinding,
   type MissingDecisionItem,
+  type RequirementItem,
   type ScopeDraft,
 } from '../types/scope';
 
@@ -32,11 +36,31 @@ export function WorkspacePage() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<ScopeDraft | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('ledger');
+  const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
+  const [highlightRange, setHighlightRange] = useState<{
+    startIndex: number;
+    endIndex: number;
+    label?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!id) return;
     const found = getDraftById(id);
     setDraft(found ?? null);
+    if (found?.requirements[0]) {
+      const first = found.requirements[0];
+      setSelectedReqId(first.id);
+      if (
+        typeof first.evidence.startIndex === 'number' &&
+        typeof first.evidence.endIndex === 'number'
+      ) {
+        setHighlightRange({
+          startIndex: first.evidence.startIndex,
+          endIndex: first.evidence.endIndex,
+          label: first.title,
+        });
+      }
+    }
   }, [id]);
 
   const updateDraft = (updater: (prev: ScopeDraft) => ScopeDraft) => {
@@ -69,6 +93,30 @@ export function WorkspacePage() {
     PROJECT_TYPE_OPTIONS.find((o) => o.value === draft.projectType)?.label ??
     draft.projectType;
 
+  const handleSelectRequirement = (req: RequirementItem) => {
+    setSelectedReqId(req.id);
+    if (
+      typeof req.evidence.startIndex === 'number' &&
+      typeof req.evidence.endIndex === 'number'
+    ) {
+      setHighlightRange({
+        startIndex: req.evidence.startIndex,
+        endIndex: req.evidence.endIndex,
+        label: req.title,
+      });
+    } else {
+      setHighlightRange(null);
+    }
+  };
+
+  const handleSelectAmbiguityPhrase = (finding: AmbiguityFinding) => {
+    setHighlightRange({
+      startIndex: finding.startIndex,
+      endIndex: finding.endIndex,
+      label: finding.phrase,
+    });
+  };
+
   const handleAddMissingToLedger = (decision: MissingDecisionItem) => {
     updateDraft((prev) => {
       const reqId = `req_${Date.now().toString(36)}`;
@@ -88,7 +136,7 @@ export function WorkspacePage() {
             evidence: {
               verified: false,
               matchType: 'none',
-              reason: 'Added from Missing-Decision Checklist (no client quote).',
+              reason: 'Added from Missing-Decision Checklist (no direct client quote).',
             },
             category: decision.category,
           },
@@ -104,6 +152,9 @@ export function WorkspacePage() {
   };
 
   const handleDeleteDraft = () => {
+    if (!window.confirm('Delete this scope draft from your browser storage?')) {
+      return;
+    }
     deleteDraft(draft.id);
     navigate('/drafts');
   };
@@ -151,7 +202,6 @@ export function WorkspacePage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-      {/* Header bar */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <input
@@ -196,7 +246,8 @@ export function WorkspacePage() {
         </div>
       </div>
 
-      {/* Notices & Warnings */}
+      <WorkflowProgress draft={draft} activeTab={activeTab} />
+
       {draft.fallbackNotice && (
         <div className="no-print flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
@@ -215,22 +266,35 @@ export function WorkspacePage() {
         </div>
       )}
 
-      {/* Always-accessible original client request */}
       <OriginalRequestPanel
         originalRequest={draft.originalRequest}
         projectTypeLabel={projectTypeLabel}
+        highlightRange={highlightRange}
       />
 
-      {/* Explainable open-decisions summary */}
       <OpenDecisionsSummary draft={draft} />
 
-      {/* Workspace Tabs */}
-      <div className="no-print flex gap-1 overflow-x-auto border-b border-slate-200 pb-px">
+      {draft.ambiguityFindings && draft.ambiguityFindings.length > 0 && (
+        <AmbiguityFindingsPanel
+          findings={draft.ambiguityFindings}
+          onSelectPhrase={handleSelectAmbiguityPhrase}
+        />
+      )}
+
+      <StatusLegend />
+
+      <div
+        role="tablist"
+        aria-label="Scope workspace sections"
+        className="no-print flex gap-1 overflow-x-auto border-b border-slate-200 pb-px"
+      >
         {tabs.map((tab) => {
           const active = activeTab === tab.key;
           return (
             <button
               key={tab.key}
+              role="tab"
+              aria-selected={active}
               type="button"
               onClick={() => setActiveTab(tab.key)}
               className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -257,11 +321,12 @@ export function WorkspacePage() {
         })}
       </div>
 
-      {/* Tab Content */}
       <section className="pt-1">
         {activeTab === 'ledger' && (
           <ScopeLedger
             requirements={draft.requirements}
+            selectedId={selectedReqId}
+            onSelect={handleSelectRequirement}
             onChange={(requirements) =>
               updateDraft((prev) => ({ ...prev, requirements }))
             }

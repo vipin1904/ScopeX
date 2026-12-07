@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { AlertCircle, Loader2, Sparkles, ArrowRight } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2, Sparkles } from 'lucide-react';
 import {
+  DEMO_SCENARIOS,
   PROJECT_TYPE_OPTIONS,
-  SAMPLE_CLIENT_REQUEST,
+  type DemoScenario,
   type ProjectType,
 } from '../../types/scope';
 
@@ -29,9 +30,9 @@ export function RequestInputForm({
   const [consentGiven, setConsentGiven] = useState(true);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const handleTrySample = () => {
-    setClientRequest(SAMPLE_CLIENT_REQUEST);
-    setProjectType('ecommerce');
+  const handleLoadSample = (scenario: DemoScenario) => {
+    setClientRequest(scenario.text);
+    setProjectType(scenario.projectType);
     setValidationError(null);
   };
 
@@ -98,15 +99,36 @@ export function RequestInputForm({
           </div>
           <textarea
             id="client-request"
-            rows={6}
+            rows={5}
             value={clientRequest}
             onChange={(e) => {
               setClientRequest(e.target.value);
               if (validationError) setValidationError(null);
             }}
-            placeholder='Example: "Hi, we need a website for our dental clinic with appointment booking, a modern design, and WhatsApp integration. Can you launch it by next week?"'
+            placeholder='Example: "I want an online clothing store with a modern design. Customers should be able to browse products, purchase online and track their orders. I also need an admin panel. Please finish it within two weeks."'
             className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
+        </div>
+
+        {/* Three ready-to-use demo scenarios */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+            <span>Try Sample Request (loads into editor for live analysis):</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {DEMO_SCENARIOS.map((scenario) => (
+              <button
+                key={scenario.id}
+                type="button"
+                onClick={() => handleLoadSample(scenario)}
+                disabled={isSubmitting}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-60"
+              >
+                {scenario.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -169,7 +191,7 @@ export function RequestInputForm({
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Analyzing Request...
+                Analyzing requirements &amp; verifying quotes...
               </>
             ) : (
               <>
@@ -177,16 +199,6 @@ export function RequestInputForm({
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleTrySample}
-            disabled={isSubmitting}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4 text-indigo-600" />
-            Try Sample Request
           </button>
         </div>
       </div>
