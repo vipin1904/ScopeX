@@ -204,8 +204,146 @@ export function ScopeLedger({
           No requirements in the ledger yet. Click "Add Requirement" to add one manually.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+        <>
+          {/* Mobile card layout (no horizontal table scrolling needed on phones) */}
+          <div className="space-y-3 md:hidden">
+            {requirements.map((req) => {
+              const isEditing = editingId === req.id;
+              const isRejected = req.approvalStatus === 'REJECTED';
+              const isSelected = selectedReq?.id === req.id;
+
+              return (
+                <div
+                  key={req.id}
+                  onClick={() => onSelect?.(req)}
+                  className={`rounded-xl border p-4 shadow-sm transition ${
+                    isSelected
+                      ? 'border-indigo-300 bg-indigo-50/30'
+                      : isRejected
+                        ? 'border-slate-200 bg-slate-50 opacity-70'
+                        : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="font-semibold text-slate-900">
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
+                        />
+                      ) : (
+                        req.title
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <RequirementStatusBadge status={req.status} />
+                      <EvidenceBadge evidence={req.evidence} />
+                    </div>
+                  </div>
+
+                  {req.exactQuote ? (
+                    <blockquote className="mt-2 rounded border-l-2 border-indigo-400 bg-slate-50 px-2.5 py-1.5 text-xs italic text-slate-800">
+                      "{req.exactQuote}"
+                    </blockquote>
+                  ) : (
+                    <p className="mt-2 text-xs italic text-slate-400">
+                      No direct evidence
+                    </p>
+                  )}
+
+                  <div className="mt-2 text-xs text-slate-700">
+                    {isEditing ? (
+                      <textarea
+                        rows={2}
+                        value={editInterpretation}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => setEditInterpretation(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
+                      />
+                    ) : (
+                      <p>{req.interpretation}</p>
+                    )}
+                  </div>
+
+                  <div
+                    className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ApprovalStatusBadge status={req.approvalStatus} />
+                    {isEditing ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => saveEdit(req.id)}
+                          className="rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-600"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setApproval(
+                              req.id,
+                              req.approvalStatus === 'APPROVED' ? 'PENDING' : 'APPROVED'
+                            )
+                          }
+                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700"
+                        >
+                          <Check className="inline h-3.5 w-3.5" /> Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setApproval(
+                              req.id,
+                              req.approvalStatus === 'REJECTED' ? 'PENDING' : 'REJECTED'
+                            )
+                          }
+                          aria-label={`Reject ${req.title}`}
+                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startEdit(req)}
+                          aria-label={`Edit ${req.title}`}
+                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(req)}
+                          aria-label={`Delete ${req.title}`}
+                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table layout */}
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-3">Requirement</th>
@@ -424,6 +562,7 @@ export function ScopeLedger({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* Evidence Traceability Panel */}
