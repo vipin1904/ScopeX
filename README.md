@@ -1,8 +1,6 @@
 ﻿# ScopeX — Evidence-Backed Project Scope & Brief Builder
 
 **Tagline:** Make project requirements clear before development begins.  
-**Event:** CodeAstra India 2026 — Round 2  
-**Team ID:** `vp755523900`  
 **Developer:** Vipin Singh Panwar  
 
 ---
