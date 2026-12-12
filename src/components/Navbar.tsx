@@ -5,11 +5,19 @@ import {
   FolderOpen,
   HelpCircle,
   Menu,
+  Moon,
   PlusCircle,
+  Sun,
   X,
 } from 'lucide-react';
+import type { ThemeMode } from '../hooks/useTheme';
 
-export function Navbar() {
+interface NavbarProps {
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+}
+
+export function Navbar({ theme, onToggleTheme }: NavbarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -69,8 +77,27 @@ export function Navbar() {
           </Link>
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
           <span className="text-xs text-slate-500">No sign-up required</span>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Light (White) theme' : 'Dark theme'}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            {theme === 'dark' ? (
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5 text-slate-600" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={handleStartFree}
@@ -121,8 +148,24 @@ export function Navbar() {
               <span>How It Works</span>
             </Link>
           </nav>
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="text-xs text-slate-500">No sign-up required</span>
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  <span>Light Theme</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-slate-600" />
+                  <span>Dark Theme</span>
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={handleStartFree}

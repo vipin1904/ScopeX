@@ -1,7 +1,16 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, Moon, Sun } from 'lucide-react';
+import type { ThemeMode } from '../hooks/useTheme';
 
-export function HowItWorksPage() {
+interface HowItWorksPageProps {
+  theme?: ThemeMode;
+  onSelectTheme?: (mode: ThemeMode) => void;
+}
+
+export function HowItWorksPage({
+  theme = 'light',
+  onSelectTheme,
+}: HowItWorksPageProps) {
   const statuses = [
     {
       name: 'STATED',
@@ -38,9 +47,44 @@ export function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-          <BookOpen className="h-3.5 w-3.5" />
-          Step-by-Step User Guide
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+            <BookOpen className="h-3.5 w-3.5" />
+            Step-by-Step User Guide
+          </div>
+
+          {onSelectTheme && (
+            <div
+              role="group"
+              aria-label="Reading theme"
+              className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs"
+            >
+              <button
+                type="button"
+                onClick={() => onSelectTheme('light')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                  theme === 'light'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5 text-amber-500" />
+                White
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTheme('dark')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+                  theme === 'dark'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5" />
+                Dark
+              </button>
+            </div>
+          )}
         </div>
         <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
           How to Use ScopeX
@@ -89,16 +133,16 @@ export function HowItWorksPage() {
       </StepCard>
 
       {/* Step 4 */}
-      <StepCard number="4" title="Review the Scope Ledger">
+      <StepCard number="4" title="Review Requirements">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Click any requirement to highlight its exact original quote in the client message.</li>
-          <li>Edit the requirement title or interpretation if needed.</li>
-          <li>Click <strong>Approve</strong> or <strong>Reject</strong> to decide what belongs in confirmed scope.</li>
+          <li>Click any requirement card to highlight the client's exact words in the Original Client Message on the left.</li>
+          <li>Click <strong>Details</strong> to inspect character-level evidence verification or ambiguity explanations.</li>
+          <li>Click <strong>Approve</strong>, <strong>Reject</strong>, or <strong>Edit</strong> directly on the card.</li>
           <li>Add a missing requirement manually or remove unnecessary items.</li>
         </ul>
         <ScreenPreview
           src="/screenshots/02-workspace-ledger.png"
-          caption="Scope Ledger showing highlighted quotes, status badges, and Evidence Traceability."
+          caption="ScopeX Workspace showing the Original Client Message, highlighted quote, and requirement review."
         />
       </StepCard>
 
