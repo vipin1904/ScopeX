@@ -342,16 +342,16 @@ export function ScopeLedger({
 
           {/* Desktop table layout */}
           <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+            <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-3">Requirement</th>
-                <th className="px-4 py-3">Original Quotation</th>
-                <th className="px-4 py-3">Interpretation</th>
-                <th className="px-4 py-3">Evidence</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Approval</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <th className="px-3 py-2.5">Requirement</th>
+                <th className="px-3 py-2.5">Original Quote</th>
+                <th className="px-3 py-2.5">Interpretation</th>
+                <th className="px-3 py-2.5">Evidence</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Approval</th>
+                <th className="px-3 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
