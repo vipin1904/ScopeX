@@ -12,6 +12,29 @@ import type {
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 const OWNER_SECRETS_KEY = 'scopex_owner_secrets_v1';
 
+async function fetchWithTimeout(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = 20000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(
+        'The server took too long to respond (free hosting may be waking up). Please try again.'
+      );
+    }
+    throw new Error(
+      'Unable to reach the ScopeX server. Please check your connection and try again.'
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function saveOwnerSecret(shareId: string, secret: string): void {
   try {
     const raw = localStorage.getItem(OWNER_SECRETS_KEY);
@@ -42,11 +65,15 @@ export interface AnalyzePayload {
 }
 
 export async function analyzeClientRequest(payload: AnalyzePayload): Promise<ScopeDraft> {
-  const response = await fetch(`${API_BASE}/api/analyze`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const response = await fetchWithTimeout(
+    `${API_BASE}/api/analyze`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+    55000
+  );
 
   const data = await response.json().catch(() => null);
 

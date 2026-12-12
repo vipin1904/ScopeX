@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Edit3, PlusCircle, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Edit3,
+  PlusCircle,
+  XCircle,
+} from 'lucide-react';
+import { copyToClipboard } from '../../utils/clipboard';
 import type { MissingDecisionItem } from '../../types/scope';
 
 interface MissingDecisionsListProps {
@@ -16,6 +25,16 @@ export function MissingDecisionsList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editReason, setEditReason] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyQuestion = async (item: MissingDecisionItem) => {
+    const q = `Regarding ${item.title}: What are your expectations? (${item.whyItMatters})`;
+    const ok = await copyToClipboard(q);
+    if (ok) {
+      setCopiedId(item.id);
+      setTimeout(() => setCopiedId(null), 1800);
+    }
+  };
 
   const startEdit = (item: MissingDecisionItem) => {
     setEditingId(item.id);
@@ -147,7 +166,24 @@ export function MissingDecisionsList({
                         {item.status}
                       </span>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyQuestion(item)}
+                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          {copiedId === item.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy Question
+                            </>
+                          )}
+                        </button>
                         {item.status === 'MISSING' && (
                           <button
                             type="button"

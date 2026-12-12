@@ -245,4 +245,42 @@ describe('Round 3 — Client Approval Portal API & Security', () => {
       .send({ decision: 'APPROVED', clientName: 'Test Client' });
     expect(respondRes.status).toBe(410);
   });
+
+  it('handles edge cases: >5000 char request (400), invalid projectType (400), and multi-paragraph special chars (200)', async () => {
+    const app = createApp({
+      name: 'edge-test',
+      isConfigured: () => false,
+      extractRequirements: async () => {
+        throw new Error('off');
+      },
+    });
+
+    const tooLong = 'a'.repeat(5001);
+    const resLong = await request(app).post('/api/analyze').send({
+      clientRequest: tooLong,
+      projectType: 'website',
+      consentGiven: false,
+      useAI: false,
+    });
+    expect(resLong.status).toBe(400);
+
+    const resBadType = await request(app).post('/api/analyze').send({
+      clientRequest: 'I need a website for my shop.',
+      projectType: 'unknown_type',
+      consentGiven: false,
+      useAI: false,
+    });
+    expect(resBadType.status).toBe(400);
+
+    const multiPara =
+      'Hello!\n\nWe need an e-commerce website (B2C) — with "modern design" & online payment.\n\nPlease complete it next week!';
+    const resMulti = await request(app).post('/api/analyze').send({
+      clientRequest: multiPara,
+      projectType: 'ecommerce',
+      consentGiven: false,
+      useAI: false,
+    });
+    expect(resMulti.status).toBe(200);
+    expect(resMulti.body.requirements.length).toBeGreaterThanOrEqual(2);
+  });
 });
