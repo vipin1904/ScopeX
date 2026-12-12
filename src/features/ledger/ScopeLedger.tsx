@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Edit3,
-  Eye,
   Plus,
   Save,
-  ShieldCheck,
   Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   ApprovalStatusBadge,
   EvidenceBadge,
   RequirementStatusBadge,
 } from '../../components/StatusBadge';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
 import type {
   ApprovalStatus,
   RequirementItem,
@@ -39,6 +39,7 @@ export function ScopeLedger({
   const [editTitle, setEditTitle] = useState('');
   const [editInterpretation, setEditInterpretation] = useState('');
   const [editStatus, setEditStatus] = useState<RequirementStatus>('UNCLEAR');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -46,8 +47,14 @@ export function ScopeLedger({
   const [newQuote, setNewQuote] = useState('');
   const [pendingDelete, setPendingDelete] = useState<RequirementItem | null>(null);
 
-  const selectedReq =
-    requirements.find((r) => r.id === selectedId) ?? requirements[0] ?? null;
+  const toggleDetails = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const startEdit = (req: RequirementItem) => {
     setEditingId(req.id);
@@ -78,10 +85,6 @@ export function ScopeLedger({
     onChange(
       requirements.map((r) => (r.id === id ? { ...r, approvalStatus } : r))
     );
-  };
-
-  const handleDelete = (req: RequirementItem) => {
-    setPendingDelete(req);
   };
 
   const handleAddManual = (e: React.FormEvent) => {
@@ -119,10 +122,10 @@ export function ScopeLedger({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Scope Ledger
+            Review Requirements
           </h2>
           <p className="text-xs text-slate-600">
-            Click any row to highlight its source quotation above and inspect Evidence Traceability below.
+            Check each requirement against the client's original message. Click a card to highlight its quote.
           </p>
         </div>
         <button
@@ -151,19 +154,19 @@ export function ScopeLedger({
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g. Order confirmation emails"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">
-                Original quotation (optional)
+                Client's words (optional)
               </label>
               <input
                 type="text"
                 value={newQuote}
                 onChange={(e) => setNewQuote(e.target.value)}
                 placeholder="Leave blank if not in client message"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -177,7 +180,7 @@ export function ScopeLedger({
               value={newInterpretation}
               onChange={(e) => setNewInterpretation(e.target.value)}
               placeholder="Clear description of what needs to be built"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -192,7 +195,7 @@ export function ScopeLedger({
               type="submit"
               className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
             >
-              Add to Ledger
+              Add Requirement
             </button>
           </div>
         </form>
@@ -200,443 +203,248 @@ export function ScopeLedger({
 
       {requirements.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          No requirements in the ledger yet. Click "Add Requirement" to add one manually.
+          No requirements yet. Click "Add Requirement" to add one manually.
         </div>
       ) : (
-        <>
-          {/* Mobile card layout (no horizontal table scrolling needed on phones) */}
-          <div className="space-y-3 md:hidden">
-            {requirements.map((req) => {
-              const isEditing = editingId === req.id;
-              const isRejected = req.approvalStatus === 'REJECTED';
-              const isSelected = selectedReq?.id === req.id;
+        <div className="space-y-3">
+          {requirements.map((req) => {
+            const isEditing = editingId === req.id;
+            const isRejected = req.approvalStatus === 'REJECTED';
+            const isSelected = selectedId === req.id;
+            const isExpanded = expandedIds.has(req.id);
 
-              return (
-                <div
-                  key={req.id}
-                  onClick={() => onSelect?.(req)}
-                  className={`rounded-xl border p-4 shadow-sm transition ${
-                    isSelected
-                      ? 'border-indigo-300 bg-indigo-50/30'
-                      : isRejected
-                        ? 'border-slate-200 bg-slate-50 opacity-70'
-                        : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="font-semibold text-slate-900">
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editTitle}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
-                        />
-                      ) : (
-                        req.title
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <RequirementStatusBadge status={req.status} />
-                      <EvidenceBadge evidence={req.evidence} />
-                    </div>
-                  </div>
-
-                  {req.exactQuote ? (
-                    <blockquote className="mt-2 rounded border-l-2 border-indigo-400 bg-slate-50 px-2.5 py-1.5 text-xs italic text-slate-800">
-                      "{req.exactQuote}"
-                    </blockquote>
-                  ) : (
-                    <p className="mt-2 text-xs italic text-slate-400">
-                      No direct evidence
-                    </p>
-                  )}
-
-                  <div className="mt-2 text-xs text-slate-700">
+            return (
+              <article
+                key={req.id}
+                onClick={() => onSelect?.(req)}
+                className={`cursor-pointer rounded-xl border bg-white p-4 transition sm:p-5 ${
+                  isSelected
+                    ? 'border-indigo-300 ring-1 ring-indigo-200'
+                    : isRejected
+                      ? 'border-slate-200 bg-slate-50/70 opacity-65'
+                      : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                {/* Top row: Title + Status + Approval */}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     {isEditing ? (
-                      <textarea
-                        rows={2}
-                        value={editInterpretation}
+                      <input
+                        type="text"
+                        value={editTitle}
                         onClick={(e) => e.stopPropagation()}
-                        onChange={(e) => setEditInterpretation(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold"
                       />
                     ) : (
-                      <p>{req.interpretation}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
+                          {req.title}
+                        </h3>
+                        {req.humanEdited && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600">
+                            <UserCheck className="h-3 w-3" /> Edited
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
 
-                  <div
-                    className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ApprovalStatusBadge status={req.approvalStatus} />
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {isEditing ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => saveEdit(req.id)}
-                          className="rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white"
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-600"
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                      <select
+                        value={editStatus}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          setEditStatus(e.target.value as RequirementStatus)
+                        }
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                      >
+                        <option value="STATED">STATED</option>
+                        <option value="UNCLEAR">UNCLEAR</option>
+                        <option value="MISSING">MISSING</option>
+                        <option value="SUGGESTED">SUGGESTED</option>
+                      </select>
                     ) : (
-                      <div className="flex items-center gap-1">
+                      <RequirementStatusBadge status={req.status} />
+                    )}
+                    <EvidenceBadge evidence={req.evidence} />
+                    <ApprovalStatusBadge status={req.approvalStatus} />
+                  </div>
+                </div>
+
+                {/* Body: Client's words & Interpretation */}
+                <div className="mt-3 space-y-2 text-sm">
+                  <div>
+                    <span className="text-xs font-medium text-slate-500">
+                      Client's words:{' '}
+                    </span>
+                    {req.exactQuote ? (
+                      <span className="italic text-slate-800">
+                        "{req.exactQuote}"
+                      </span>
+                    ) : (
+                      <span className="italic text-slate-400">
+                        No direct evidence
+                      </span>
+                    )}
+                  </div>
+
+                  {isEditing ? (
+                    <textarea
+                      rows={2}
+                      value={editInterpretation}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setEditInterpretation(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  ) : (
+                    <p className="text-sm leading-relaxed text-slate-700">
+                      <span className="text-xs font-medium text-slate-500">
+                        Interpretation:{' '}
+                      </span>
+                      {req.interpretation}
+                    </p>
+                  )}
+                </div>
+
+                {/* Expandable Details (Progressive Disclosure) */}
+                {isExpanded && !isEditing && (
+                  <div className="mt-3 space-y-1.5 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+                    <div>
+                      <strong>Evidence verification:</strong>{' '}
+                      {req.evidence.verified
+                        ? `Verified (${req.evidence.matchType} match${
+                            typeof req.evidence.startIndex === 'number'
+                              ? `, chars ${req.evidence.startIndex}–${req.evidence.endIndex}`
+                              : ''
+                          })`
+                        : req.evidence.reason ?? 'No matching quote found.'}
+                    </div>
+                    {req.ambiguityReason && (
+                      <div className="text-amber-800">
+                        <strong>Why clarification is needed:</strong>{' '}
+                        {req.ambiguityReason}
+                      </div>
+                    )}
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPendingDelete(req);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove requirement
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Action Row */}
+                <div
+                  className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {isEditing ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => saveEdit(req.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        Save Changes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() =>
                             setApproval(
                               req.id,
-                              req.approvalStatus === 'APPROVED' ? 'PENDING' : 'APPROVED'
+                              req.approvalStatus === 'APPROVED'
+                                ? 'PENDING'
+                                : 'APPROVED'
                             )
                           }
-                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700"
+                          className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                            req.approvalStatus === 'APPROVED'
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
+                          }`}
                         >
-                          <Check className="inline h-3.5 w-3.5" /> Approve
+                          <Check className="h-3.5 w-3.5" />
+                          {req.approvalStatus === 'APPROVED'
+                            ? 'Approved'
+                            : 'Approve'}
                         </button>
+
                         <button
                           type="button"
                           onClick={() =>
                             setApproval(
                               req.id,
-                              req.approvalStatus === 'REJECTED' ? 'PENDING' : 'REJECTED'
+                              req.approvalStatus === 'REJECTED'
+                                ? 'PENDING'
+                                : 'REJECTED'
                             )
                           }
-                          aria-label={`Reject ${req.title}`}
-                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500"
+                          className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                            req.approvalStatus === 'REJECTED'
+                              ? 'border-rose-300 bg-rose-50 text-rose-700'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700'
+                          }`}
                         >
                           <X className="h-3.5 w-3.5" />
+                          Reject
                         </button>
+
                         <button
                           type="button"
                           onClick={() => startEdit(req)}
-                          aria-label={`Edit ${req.title}`}
-                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(req)}
-                          aria-label={`Delete ${req.title}`}
-                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          Edit
                         </button>
                       </div>
-                    )}
-                  </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleDetails(req.id)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+                      >
+                        {isExpanded ? (
+                          <>
+                            Hide Details <ChevronUp className="h-3.5 w-3.5" />
+                          </>
+                        ) : (
+                          <>
+                            Details <ChevronDown className="h-3.5 w-3.5" />
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Desktop table layout */}
-          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-            <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-3 py-2.5">Requirement</th>
-                <th className="px-3 py-2.5">Original Quote</th>
-                <th className="px-3 py-2.5">Interpretation</th>
-                <th className="px-3 py-2.5">Evidence</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5">Approval</th>
-                <th className="px-3 py-2.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {requirements.map((req) => {
-                const isEditing = editingId === req.id;
-                const isRejected = req.approvalStatus === 'REJECTED';
-                const isSelected = selectedReq?.id === req.id;
-
-                return (
-                  <tr
-                    key={req.id}
-                    onClick={() => onSelect?.(req)}
-                    className={`cursor-pointer align-top transition-colors ${
-                      isSelected
-                        ? 'bg-indigo-50/40'
-                        : isRejected
-                          ? 'bg-slate-50/70 opacity-65'
-                          : 'hover:bg-slate-50/70'
-                    }`}
-                  >
-                    <td className="px-4 py-3.5 font-medium text-slate-900">
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editTitle}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
-                        />
-                      ) : (
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span>{req.title}</span>
-                          </div>
-                          {req.humanEdited && (
-                            <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600">
-                              <UserCheck className="h-3 w-3" /> Human edited
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </td>
-
-                    <td className="max-w-[200px] px-4 py-3.5 text-xs text-slate-700">
-                      {req.exactQuote ? (
-                        <div>
-                          <blockquote className="rounded border-l-2 border-indigo-400 bg-slate-50 px-2.5 py-1.5 italic text-slate-800">
-                            "{req.exactQuote}"
-                          </blockquote>
-                          {typeof req.evidence.startIndex === 'number' &&
-                            typeof req.evidence.endIndex === 'number' && (
-                              <span className="mt-1 block text-[10px] text-slate-400">
-                                Position: chars {req.evidence.startIndex}–{req.evidence.endIndex}
-                              </span>
-                            )}
-                        </div>
-                      ) : (
-                        <span className="italic text-slate-400">
-                          No direct evidence
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="max-w-[260px] px-4 py-3.5 text-slate-700">
-                      {isEditing ? (
-                        <textarea
-                          rows={2}
-                          value={editInterpretation}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) => setEditInterpretation(e.target.value)}
-                          className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
-                        />
-                      ) : (
-                        <div className="space-y-1">
-                          <p className="text-xs leading-relaxed">{req.interpretation}</p>
-                          {req.ambiguityReason && req.status === 'UNCLEAR' && (
-                            <p className="text-[11px] text-amber-700">
-                              Why unclear: {req.ambiguityReason}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <EvidenceBadge evidence={req.evidence} />
-                      {!req.evidence.verified && req.evidence.reason && (
-                        <p className="mt-1 max-w-[150px] text-[11px] text-rose-600">
-                          {req.evidence.reason}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      {isEditing ? (
-                        <select
-                          value={editStatus}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) =>
-                            setEditStatus(e.target.value as RequirementStatus)
-                          }
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs"
-                        >
-                          <option value="STATED">STATED</option>
-                          <option value="UNCLEAR">UNCLEAR</option>
-                          <option value="MISSING">MISSING</option>
-                          <option value="SUGGESTED">SUGGESTED</option>
-                        </select>
-                      ) : (
-                        <RequirementStatusBadge status={req.status} />
-                      )}
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <ApprovalStatusBadge status={req.approvalStatus} />
-                    </td>
-
-                    <td
-                      className="px-4 py-3.5 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {isEditing ? (
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => saveEdit(req.id)}
-                            title="Save changes"
-                            aria-label="Save changes"
-                            className="rounded-md bg-indigo-600 p-1.5 text-white hover:bg-indigo-700"
-                          >
-                            <Save className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            title="Cancel"
-                            aria-label="Cancel edit"
-                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setApproval(
-                                req.id,
-                                req.approvalStatus === 'APPROVED' ? 'PENDING' : 'APPROVED'
-                              )
-                            }
-                            title={
-                              req.approvalStatus === 'APPROVED'
-                                ? 'Revert to pending'
-                                : 'Approve requirement'
-                            }
-                            className={`rounded-md border px-2 py-1 text-xs font-medium transition ${
-                              req.approvalStatus === 'APPROVED'
-                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                                : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
-                            }`}
-                          >
-                            <Check className="inline h-3.5 w-3.5" /> Approve
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setApproval(
-                                req.id,
-                                req.approvalStatus === 'REJECTED' ? 'PENDING' : 'REJECTED'
-                              )
-                            }
-                            title="Reject requirement"
-                            aria-label={`Reject ${req.title}`}
-                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => startEdit(req)}
-                            title="Edit requirement"
-                            aria-label={`Edit ${req.title}`}
-                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                          >
-                            <Edit3 className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(req)}
-                            title="Delete requirement"
-                            aria-label={`Delete ${req.title}`}
-                            className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+              </article>
+            );
+          })}
         </div>
-        </>
       )}
 
-      {/* Evidence Traceability Panel */}
-      {selectedReq && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-            <div className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-indigo-600" />
-              <h3 className="text-sm font-semibold text-slate-900">
-                Evidence Traceability: {selectedReq.title}
-              </h3>
-            </div>
-            <div className="flex items-center gap-2">
-              <RequirementStatusBadge status={selectedReq.status} />
-              <ApprovalStatusBadge status={selectedReq.approvalStatus} />
-            </div>
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                <ShieldCheck className="h-3.5 w-3.5 text-indigo-600" />
-                1. Verified Quote
-              </div>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Proves these exact words exist in the client message (not that our interpretation is right).
-              </p>
-              <div className="mt-2 text-xs font-medium text-slate-900">
-                {selectedReq.exactQuote ? (
-                  <>
-                    <span className="italic">"{selectedReq.exactQuote}"</span>
-                    {typeof selectedReq.evidence.startIndex === 'number' && (
-                      <span className="mt-1 block text-[11px] text-slate-500">
-                        Position: chars {selectedReq.evidence.startIndex}–
-                        {selectedReq.evidence.endIndex} ({selectedReq.evidence.matchType})
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-rose-700">
-                    No direct evidence — inferred or identified as missing.
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                2. Interpretation &amp; Status Reason
-              </div>
-              <p className="mt-1 text-[11px] text-slate-500">
-                What ScopeX thinks those words mean and why it received its status.
-              </p>
-              <p className="mt-2 text-xs text-slate-800">{selectedReq.interpretation}</p>
-              {selectedReq.ambiguityReason && (
-                <p className="mt-1 text-[11px] text-amber-800">
-                  Status reason: {selectedReq.ambiguityReason}
-                </p>
-              )}
-            </div>
-
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                3. Human Approval
-              </div>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Only a human can accept or reject this interpretation before it enters confirmed scope.
-              </p>
-              <div className="mt-2">
-                <ApprovalStatusBadge status={selectedReq.approvalStatus} />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="Delete requirement?"

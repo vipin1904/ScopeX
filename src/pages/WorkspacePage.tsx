@@ -2,16 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  CheckSquare,
-  ClipboardList,
-  FileText,
   GitCompare,
-  HelpCircle,
-  Info,
-  ListChecks,
+  MoreHorizontal,
   PlusCircle,
-  Share2,
-  Table2,
   Trash2,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -68,6 +61,7 @@ export function WorkspacePage() {
   const [impactNotice, setImpactNotice] = useState<string | null>(null);
   const [isGeneratingDoD, setIsGeneratingDoD] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const showToast = (text: string, tone: 'success' | 'info' = 'success') => {
@@ -286,7 +280,7 @@ export function WorkspacePage() {
       };
     });
     setActiveTab('ledger');
-    showToast(`Added "${decision.title}" to Scope Ledger.`);
+    showToast(`Added "${decision.title}" to Requirements.`);
   };
 
   const openMissingCount = draft.missingDecisions.filter(
@@ -295,91 +289,43 @@ export function WorkspacePage() {
   const dodCount = (draft.definitionOfDone ?? []).length;
   const changeCount = (draft.changeHistory ?? []).length;
 
-  const tabs: Array<{
-    key: TabKey;
-    label: string;
-    count?: number;
-    icon: React.ReactNode;
-  }> = [
-    {
-      key: 'ledger',
-      label: 'Scope Ledger',
-      count: draft.requirements.length,
-      icon: <Table2 className="h-4 w-4" />,
-    },
-    {
-      key: 'missing',
-      label: 'Missing Decisions',
-      count: openMissingCount,
-      icon: <ClipboardList className="h-4 w-4" />,
-    },
-    {
-      key: 'questions',
-      label: 'Client Questions',
-      count: draft.questions.length,
-      icon: <HelpCircle className="h-4 w-4" />,
-    },
-    {
-      key: 'deliverables',
-      label: 'Deliverables',
-      count: draft.deliverables.length,
-      icon: <ListChecks className="h-4 w-4" />,
-    },
-    {
-      key: 'dod',
-      label: 'Definition of Done',
-      count: dodCount,
-      icon: <CheckSquare className="h-4 w-4" />,
-    },
-    {
-      key: 'impact',
-      label: 'Change Impact',
-      count: changeCount,
-      icon: <GitCompare className="h-4 w-4" />,
-    },
-    {
-      key: 'brief',
-      label: 'Project Brief',
-      icon: <FileText className="h-4 w-4" />,
-    },
-    {
-      key: 'approval',
-      label: 'Client Approval',
-      icon: <Share2 className="h-4 w-4" />,
-    },
+  const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
+    { key: 'ledger', label: 'Requirements', count: draft.requirements.length },
+    { key: 'missing', label: 'Missing Decisions', count: openMissingCount },
+    { key: 'questions', label: 'Client Questions', count: draft.questions.length },
+    { key: 'deliverables', label: 'Deliverables' },
+    { key: 'dod', label: 'Definition of Done', count: dodCount },
+    { key: 'impact', label: 'Change Impact', count: changeCount },
+    { key: 'brief', label: 'Project Brief' },
+    { key: 'approval', label: 'Client Approval' },
   ];
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-      {/* Workspace Header */}
-      <div className="no-print flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 sm:px-6">
+      {/* Compact Top Header */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <input
             type="text"
-            aria-label="Draft title"
+            aria-label="Project name"
             value={draft.title}
             onChange={(e) =>
               updateDraft((prev) => ({ ...prev, title: e.target.value }))
             }
-            className="w-full max-w-xl rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-xl font-bold text-slate-900 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="w-full max-w-lg rounded-lg border border-transparent bg-transparent px-1 py-0.5 text-lg font-bold text-slate-900 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none sm:text-xl"
           />
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <div className="mt-0.5 flex flex-wrap items-center gap-2 px-1 text-xs text-slate-500">
+            <span>Saved locally</span>
+            <span>•</span>
+            <span>v{draft.scopeVersion ?? 1}</span>
+            <span>•</span>
             <span>
-              Engine:{' '}
-              <strong className="font-medium text-slate-700">
-                {draft.engineUsed === 'ai'
-                  ? 'External AI + Quote Verifier'
-                  : 'Deterministic Engine + Quote Verifier'}
-              </strong>
+              {draft.engineUsed === 'ai' ? 'AI + Quote Verifier' : 'Built-in Rules + Quote Verifier'}
             </span>
-            <span>•</span>
-            <span>Version v{draft.scopeVersion ?? 1}</span>
-            <span>•</span>
-            <span>Auto-saved locally</span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex items-center gap-2">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -387,24 +333,46 @@ export function WorkspacePage() {
             <PlusCircle className="h-3.5 w-3.5" />
             New Analysis
           </Link>
+
           <button
             type="button"
-            onClick={() => setConfirmDeleteOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+            onClick={() => setMoreMenuOpen((p) => !p)}
+            aria-label="More actions"
+            className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete Draft
+            <MoreHorizontal className="h-4 w-4" />
           </button>
+
+          {moreMenuOpen && (
+            <div className="absolute right-0 top-10 z-20 w-44 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  setConfirmDeleteOpen(true);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Draft
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Optional First-Time Guided Walkthrough */}
+      {/* Single Compact Workflow Indicator */}
+      <WorkflowProgress activeTab={activeTab} />
+
+      {/* Compact Collapsible Quick Guide */}
       <GuidedTourBar onSelectTab={(t) => setActiveTab(t)} />
 
-      <WorkflowProgress draft={draft} activeTab={activeTab} />
+      {/* Compact 4-Number Scope Summary */}
+      <OpenDecisionsSummary draft={draft} />
 
+      {/* Contextual Change-Impact or Contradiction Notice (only when triggered) */}
       {impactNotice && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
           <div className="flex items-center gap-2">
             <GitCompare className="h-4 w-4 shrink-0 text-amber-600" />
             <span>{impactNotice}</span>
@@ -412,35 +380,27 @@ export function WorkspacePage() {
           <button
             type="button"
             onClick={() => setActiveTab('impact')}
-            className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+            className="rounded-md bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700"
           >
-            Review Change Impact
+            Review Impacts
           </button>
         </div>
       )}
 
-      {draft.fallbackNotice && (
-        <div className="no-print flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-          <span>{draft.fallbackNotice}</span>
-        </div>
-      )}
-
       {draft.warnings.length > 0 && (
-        <div className="no-print space-y-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="no-print space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
           {draft.warnings.map((w, i) => (
             <div key={i} className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>{w}</span>
             </div>
           ))}
         </div>
       )}
 
-      <OpenDecisionsSummary draft={draft} />
-
-      {/* Two-Panel Desktop Layout: LEFT = Original Request & Ambiguities | RIGHT = Workspace Tabs & Content */}
+      {/* Two-Panel Main Workspace */}
       <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+        {/* LEFT PANEL — CLIENT MESSAGE & POTENTIAL ISSUES */}
         <aside className="no-print space-y-4 lg:sticky lg:top-20 lg:col-span-4">
           <OriginalRequestPanel
             originalRequest={draft.originalRequest}
@@ -456,13 +416,33 @@ export function WorkspacePage() {
           )}
         </aside>
 
+        {/* RIGHT PANEL — SECTION TABS & WORKSPACE */}
         <div className="min-w-0 space-y-4 lg:col-span-8">
-          <StatusLegend />
+          {/* Mobile section selector (no horizontal overflow) */}
+          <div className="no-print sm:hidden">
+            <label htmlFor="workspace-section" className="sr-only">
+              Workspace section
+            </label>
+            <select
+              id="workspace-section"
+              value={activeTab}
+              onChange={(e) => setActiveTab(e.target.value as TabKey)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
+            >
+              {tabs.map((tab) => (
+                <option key={tab.key} value={tab.key}>
+                  {tab.label}
+                  {typeof tab.count === 'number' ? ` (${tab.count})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
 
+          {/* Desktop/Tablet clean wrapping pill tabs (zero horizontal scrollbar) */}
           <div
             role="tablist"
             aria-label="Scope workspace sections"
-            className="no-print flex gap-1 overflow-x-auto border-b border-slate-200 pb-px"
+            className="no-print hidden flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 sm:flex"
           >
             {tabs.map((tab) => {
               const active = activeTab === tab.key;
@@ -473,19 +453,18 @@ export function WorkspacePage() {
                   aria-selected={active}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? 'border-indigo-600 text-indigo-700'
-                      : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
-                  {tab.icon}
                   <span>{tab.label}</span>
                   {typeof tab.count === 'number' && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
                         active
-                          ? 'bg-indigo-100 text-indigo-700'
+                          ? 'bg-indigo-500 text-white'
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -497,7 +476,9 @@ export function WorkspacePage() {
             })}
           </div>
 
-          <section className="pt-1">
+          {activeTab === 'ledger' && <StatusLegend />}
+
+          <section>
             {activeTab === 'ledger' && (
               <ScopeLedger
                 requirements={draft.requirements}

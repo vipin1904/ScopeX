@@ -270,10 +270,52 @@ export function ProjectBriefEditor({
             </pre>
           </div>
         ) : (
-          /* Clean, human-readable structured Project Brief view */
-          <div className="divide-y divide-slate-100 p-5 sm:p-7">
+          /* Clean, document-like Project Brief with section jump navigation */
+          <div className="grid md:grid-cols-12">
+            <nav
+              aria-label="Brief sections"
+              className="no-print hidden border-r border-slate-100 bg-slate-50/50 p-4 md:col-span-3 md:block"
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                Sections
+              </div>
+              <ul className="mt-2 space-y-1 text-xs">
+                <li>
+                  <a href="#brief-overview" className="block rounded-md px-2 py-1.5 text-slate-700 hover:bg-white">
+                    1. Overview
+                  </a>
+                </li>
+                <li>
+                  <a href="#brief-request" className="block rounded-md px-2 py-1.5 text-slate-700 hover:bg-white">
+                    2. Original Request
+                  </a>
+                </li>
+                <li>
+                  <a href="#brief-confirmed" className="block rounded-md px-2 py-1.5 text-slate-700 hover:bg-white">
+                    3. Confirmed Scope
+                  </a>
+                </li>
+                <li>
+                  <a href="#brief-open" className="block rounded-md px-2 py-1.5 text-slate-700 hover:bg-white">
+                    4. Needs Confirmation
+                  </a>
+                </li>
+                <li>
+                  <a href="#brief-deliverables" className="block rounded-md px-2 py-1.5 text-slate-700 hover:bg-white">
+                    5. Deliverables &amp; Questions
+                  </a>
+                </li>
+                <li>
+                  <a href="#brief-responsibilities" className="block rounded-md px-2 py-1.5 text-slate-700 hover:bg-white">
+                    6. Responsibilities &amp; Timeline
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            <div className="divide-y divide-slate-100 p-5 sm:p-7 md:col-span-9">
             {/* Header Summary */}
-            <div className="pb-5">
+            <div id="brief-overview" className="pb-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
@@ -299,7 +341,7 @@ export function ProjectBriefEditor({
             </div>
 
             {/* Original Client Request */}
-            <div className="py-5">
+            <div id="brief-request" className="py-5">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Original Client Message
               </h4>
@@ -309,7 +351,7 @@ export function ProjectBriefEditor({
             </div>
 
             {/* Confirmed & Human-Approved Requirements */}
-            <div className="py-5">
+            <div id="brief-confirmed" className="py-5">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Confirmed Scope ({confirmed.length})
@@ -356,7 +398,7 @@ export function ProjectBriefEditor({
 
             {/* Unclear & Missing Decisions */}
             {(unclear.length > 0 || activeMissing.length > 0) && (
-              <div className="py-5">
+              <div id="brief-open" className="py-5">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Items Still Needing Confirmation ({unclear.length + activeMissing.length})
                 </h4>
@@ -392,7 +434,7 @@ export function ProjectBriefEditor({
             )}
 
             {/* Deliverables & Questions */}
-            <div className="grid gap-6 py-5 sm:grid-cols-2">
+            <div id="brief-deliverables" className="grid gap-6 py-5 sm:grid-cols-2">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Deliverables ({draft.deliverables.length})
@@ -434,7 +476,7 @@ export function ProjectBriefEditor({
             </div>
 
             {/* Responsibilities & Timeline */}
-            <div className="grid gap-6 py-5 sm:grid-cols-2">
+            <div id="brief-responsibilities" className="grid gap-6 py-5 sm:grid-cols-2">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
                 <h4 className="font-semibold text-slate-900">
                   Client Responsibilities
@@ -480,6 +522,7 @@ export function ProjectBriefEditor({
                 </ul>
               </div>
             )}
+            </div>
           </div>
         )}
       </div>
