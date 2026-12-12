@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   FileCheck2,
   FolderOpen,
   HelpCircle,
+  LayoutDashboard,
   Menu,
   Moon,
   PlusCircle,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ThemeMode } from '../hooks/useTheme';
+import { loadAllDrafts } from '../services/draftStorage';
 
 interface NavbarProps {
   theme: ThemeMode;
@@ -19,28 +21,17 @@ interface NavbarProps {
 
 export function Navbar({ theme, onToggleTheme }: NavbarProps) {
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const linkClass = (path: string) => {
-    const active = location.pathname === path;
-    return `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+  const latestDraft = loadAllDrafts()[0];
+  const workspacePath = latestDraft ? `/workspace/${latestDraft.id}` : '/';
+
+  const linkClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
       active
         ? 'bg-indigo-50 text-indigo-700'
         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
     }`;
-  };
-
-  const handleStartFree = () => {
-    setMobileOpen(false);
-    if (location.pathname === '/') {
-      document
-        .getElementById('analyze-input')
-        ?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/#analyze-input');
-    }
-  };
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
@@ -50,11 +41,11 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-2.5"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <FileCheck2 className="h-4 w-4" />
           </div>
-          <span className="text-lg font-semibold tracking-tight text-slate-900">
-            ScopeX
+          <span className="text-base font-bold tracking-tight text-slate-900">
+            SCOPEX
           </span>
         </Link>
 
@@ -63,48 +54,50 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           className="hidden items-center gap-1 md:flex"
           aria-label="Main navigation"
         >
-          <Link to="/" className={linkClass('/')}>
-            <PlusCircle className="h-4 w-4" />
-            <span>New Analysis</span>
+          <Link
+            to={workspacePath}
+            className={linkClass(location.pathname.startsWith('/workspace'))}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            <span>Workspace</span>
           </Link>
-          <Link to="/drafts" className={linkClass('/drafts')}>
+          <Link
+            to="/drafts"
+            className={linkClass(location.pathname === '/drafts')}
+          >
             <FolderOpen className="h-4 w-4" />
-            <span>My Drafts</span>
+            <span>My Projects</span>
           </Link>
-          <Link to="/how-it-works" className={linkClass('/how-it-works')}>
+          <Link
+            to="/how-it-works"
+            className={linkClass(location.pathname === '/how-it-works')}
+          >
             <HelpCircle className="h-4 w-4" />
             <span>How It Works</span>
           </Link>
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
-          <span className="text-xs text-slate-500">No sign-up required</span>
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Light (White) theme' : 'Dark theme'}
+            title={theme === 'dark' ? 'White theme' : 'Dark theme'}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             {theme === 'dark' ? (
-              <>
-                <Sun className="h-3.5 w-3.5 text-amber-400" />
-                <span>Light</span>
-              </>
+              <Sun className="h-3.5 w-3.5 text-amber-400" />
             ) : (
-              <>
-                <Moon className="h-3.5 w-3.5 text-slate-600" />
-                <span>Dark</span>
-              </>
+              <Moon className="h-3.5 w-3.5 text-slate-600" />
             )}
           </button>
-          <button
-            type="button"
-            onClick={handleStartFree}
-            className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+          <Link
+            to="/#analyze-input"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
           >
-            Start Free
-          </button>
+            <PlusCircle className="h-3.5 w-3.5" />
+            New Analysis
+          </Link>
         </div>
 
         {/* Mobile menu button */}
@@ -124,25 +117,25 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
         <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             <Link
-              to="/"
+              to={workspacePath}
               onClick={() => setMobileOpen(false)}
-              className={linkClass('/')}
+              className={linkClass(location.pathname.startsWith('/workspace'))}
             >
-              <PlusCircle className="h-4 w-4" />
-              <span>New Analysis</span>
+              <LayoutDashboard className="h-4 w-4" />
+              <span>Workspace</span>
             </Link>
             <Link
               to="/drafts"
               onClick={() => setMobileOpen(false)}
-              className={linkClass('/drafts')}
+              className={linkClass(location.pathname === '/drafts')}
             >
               <FolderOpen className="h-4 w-4" />
-              <span>My Drafts</span>
+              <span>My Projects</span>
             </Link>
             <Link
               to="/how-it-works"
               onClick={() => setMobileOpen(false)}
-              className={linkClass('/how-it-works')}
+              className={linkClass(location.pathname === '/how-it-works')}
             >
               <HelpCircle className="h-4 w-4" />
               <span>How It Works</span>
@@ -157,7 +150,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
               {theme === 'dark' ? (
                 <>
                   <Sun className="h-3.5 w-3.5 text-amber-400" />
-                  <span>Light Theme</span>
+                  <span>White Theme</span>
                 </>
               ) : (
                 <>
@@ -166,13 +159,14 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
                 </>
               )}
             </button>
-            <button
-              type="button"
-              onClick={handleStartFree}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            <Link
+              to="/#analyze-input"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
-              Start Free
-            </button>
+              <PlusCircle className="h-3.5 w-3.5" />
+              New Analysis
+            </Link>
           </div>
         </div>
       )}

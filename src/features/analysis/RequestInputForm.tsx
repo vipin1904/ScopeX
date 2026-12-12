@@ -85,11 +85,11 @@ export function RequestInputForm({
       noValidate
     >
       <div className="mb-5">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Paste a client request to start
+        <h2 className="text-xl font-semibold text-slate-900">
+          Start with your client's message
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          ScopeX will extract requirements, verify quotes against the message, and flag unclear or missing decisions.
+          Paste the message you received. ScopeX will help identify requirements and unanswered questions.
         </p>
       </div>
 
@@ -179,7 +179,7 @@ export function RequestInputForm({
               <span>
                 Allow optional external AI analysis.{' '}
                 <span className="text-slate-500">
-                  (Uncheck to use built-in deterministic rules only.)
+                  (ScopeX can still analyze your request without an external AI service.)
                 </span>
               </span>
             </label>

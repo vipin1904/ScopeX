@@ -121,11 +121,11 @@ export function ScopeLedger({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Review Requirements
+          <h2 className="text-lg font-semibold text-slate-900">
+            Review what your client requested
           </h2>
-          <p className="text-xs text-slate-600">
-            Check each requirement against the client's original message. Click a card to highlight its quote.
+          <p className="text-sm text-slate-600">
+            Check each requirement against the original message before approving it.
           </p>
         </div>
         <button
@@ -301,7 +301,7 @@ export function ScopeLedger({
                   ) : (
                     <p className="text-sm leading-relaxed text-slate-700">
                       <span className="text-xs font-medium text-slate-500">
-                        Interpretation:{' '}
+                        Meaning:{' '}
                       </span>
                       {req.interpretation}
                     </p>
@@ -428,11 +428,11 @@ export function ScopeLedger({
                       >
                         {isExpanded ? (
                           <>
-                            Hide Details <ChevronUp className="h-3.5 w-3.5" />
+                            Less details <ChevronUp className="h-3.5 w-3.5" />
                           </>
                         ) : (
                           <>
-                            Details <ChevronDown className="h-3.5 w-3.5" />
+                            More details <ChevronDown className="h-3.5 w-3.5" />
                           </>
                         )}
                       </button>

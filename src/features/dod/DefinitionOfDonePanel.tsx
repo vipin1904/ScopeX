@@ -111,12 +111,12 @@ export function DefinitionOfDonePanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Definition of Done (Completion Criteria)
+          <h2 className="text-lg font-semibold text-slate-900">
+            When is the project complete?
           </h2>
-          <p className="text-xs text-slate-600">
-            Measurable conditions grouped by requirement. Generated items are labeled{' '}
-            <strong>SUGGESTED</strong> until approved by a developer.
+          <p className="text-sm text-slate-600">
+            These conditions help you and your client agree on what successful completion means. Generated items are labeled{' '}
+            <strong>SUGGESTED</strong> until approved.
           </p>
         </div>
 

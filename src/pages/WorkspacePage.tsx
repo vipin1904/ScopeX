@@ -301,7 +301,7 @@ export function WorkspacePage() {
   ];
 
   return (
-    <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 sm:px-6">
+    <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
       {/* Compact Top Header */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -398,87 +398,85 @@ export function WorkspacePage() {
         </div>
       )}
 
-      {/* Two-Panel Main Workspace */}
-      <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
-        {/* LEFT PANEL — CLIENT MESSAGE & POTENTIAL ISSUES */}
-        <aside className="no-print space-y-4 lg:sticky lg:top-20 lg:col-span-4">
-          <OriginalRequestPanel
-            originalRequest={draft.originalRequest}
-            projectTypeLabel={projectTypeLabel}
-            highlightRange={highlightRange}
-          />
-
-          {draft.ambiguityFindings && draft.ambiguityFindings.length > 0 && (
-            <AmbiguityFindingsPanel
-              findings={draft.ambiguityFindings}
-              onSelectPhrase={handleSelectAmbiguityPhrase}
-            />
-          )}
-        </aside>
-
-        {/* RIGHT PANEL — SECTION TABS & WORKSPACE */}
-        <div className="min-w-0 space-y-4 lg:col-span-8">
-          {/* Mobile section selector (no horizontal overflow) */}
-          <div className="no-print sm:hidden">
-            <label htmlFor="workspace-section" className="sr-only">
-              Workspace section
-            </label>
-            <select
-              id="workspace-section"
-              value={activeTab}
-              onChange={(e) => setActiveTab(e.target.value as TabKey)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
-            >
-              {tabs.map((tab) => (
-                <option key={tab.key} value={tab.key}>
-                  {tab.label}
-                  {typeof tab.count === 'number' ? ` (${tab.count})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Desktop/Tablet clean wrapping pill tabs (zero horizontal scrollbar) */}
-          <div
-            role="tablist"
-            aria-label="Scope workspace sections"
-            className="no-print hidden flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 sm:flex"
+      {/* Single Central Column Workspace */}
+      <div className="space-y-4">
+        {/* Mobile section selector (no horizontal overflow) */}
+        <div className="no-print sm:hidden">
+          <label htmlFor="workspace-section" className="sr-only">
+            Workspace section
+          </label>
+          <select
+            id="workspace-section"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as TabKey)}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
           >
-            {tabs.map((tab) => {
-              const active = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  role="tab"
-                  aria-selected={active}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {typeof tab.count === 'number' && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
-                        active
-                          ? 'bg-indigo-500 text-white'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+            {tabs.map((tab) => (
+              <option key={tab.key} value={tab.key}>
+                {tab.label}
+                {typeof tab.count === 'number' ? ` (${tab.count})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Desktop/Tablet clean wrapping pill tabs */}
+        <div
+          role="tablist"
+          aria-label="Scope workspace sections"
+          className="no-print hidden flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 sm:flex"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.count === 'number' && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
+                      active
+                        ? 'bg-indigo-500 text-white'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Original Client Message + Potential Issues (shown cleanly above Requirements) */}
+        {activeTab === 'ledger' && (
+          <div className="no-print space-y-3">
+            <OriginalRequestPanel
+              originalRequest={draft.originalRequest}
+              projectTypeLabel={projectTypeLabel}
+              highlightRange={highlightRange}
+            />
+            {draft.ambiguityFindings && draft.ambiguityFindings.length > 0 && (
+              <AmbiguityFindingsPanel
+                findings={draft.ambiguityFindings}
+                onSelectPhrase={handleSelectAmbiguityPhrase}
+              />
+            )}
+            <StatusLegend />
           </div>
+        )}
 
-          {activeTab === 'ledger' && <StatusLegend />}
-
-          <section>
+        <section>
             {activeTab === 'ledger' && (
               <ScopeLedger
                 requirements={draft.requirements}
@@ -558,7 +556,6 @@ export function WorkspacePage() {
               />
             )}
           </section>
-        </div>
       </div>
 
       <ConfirmDialog

@@ -35,11 +35,11 @@ export function ChangeImpactPanel({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
-          Change-Impact Analysis &amp; History
+        <h2 className="text-lg font-semibold text-slate-900">
+          Review the effects of this change
         </h2>
-        <p className="text-xs text-slate-600">
-          Whenever an approved requirement is edited in the Scope Ledger, ScopeX runs rule-based dependency checks and records the change here without silently modifying other approved items.
+        <p className="text-sm text-slate-600">
+          See which other parts of the project may be affected by a change. ScopeX never modifies other approved requirements automatically.
         </p>
       </div>
 

@@ -51,11 +51,11 @@ export function MissingDecisionsList({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
-          Missing-Decision Checklist
+        <h2 className="text-lg font-semibold text-slate-900">
+          Decisions to discuss with your client
         </h2>
-        <p className="text-xs text-slate-600">
-          Important decisions not mentioned in the client's message. These are labeled MISSING and are never presented as client requests.
+        <p className="text-sm text-slate-600">
+          Important decisions not mentioned in the client's message. These are never presented as client requests.
         </p>
       </div>
 

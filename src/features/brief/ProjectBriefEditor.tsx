@@ -121,11 +121,11 @@ export function ProjectBriefEditor({
     <div className="space-y-4">
       <div className="no-print flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Project Brief &amp; Final Document
+          <h2 className="text-lg font-semibold text-slate-900">
+            Your project scope
           </h2>
-          <p className="text-xs text-slate-600">
-            Only stated or human-approved items appear as confirmed scope. Unresolved items are clearly marked "To be confirmed".
+          <p className="text-sm text-slate-600">
+            Your project scope document is ready. Only stated or human-approved items appear as confirmed scope.
           </p>
         </div>
 

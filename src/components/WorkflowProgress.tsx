@@ -3,8 +3,8 @@ interface WorkflowProgressProps {
 }
 
 const STAGES = [
-  { key: 'analyze', label: '1. Analyze' },
-  { key: 'review', label: '2. Review' },
+  { key: 'analyze', label: '1. Analyze Request' },
+  { key: 'review', label: '2. Review Requirements' },
   { key: 'prepare', label: '3. Prepare Scope' },
   { key: 'approval', label: '4. Client Approval' },
   { key: 'final', label: '5. Final Document' },

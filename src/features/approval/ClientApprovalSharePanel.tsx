@@ -129,11 +129,11 @@ export function ClientApprovalSharePanel({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
-          Client Approval Portal
+        <h2 className="text-lg font-semibold text-slate-900">
+          Share your scope with your client
         </h2>
-        <p className="text-xs text-slate-600">
-          Generate a private, expiring link so your client can review the scope and submit their approval without creating an account. Only hashed tokens are stored on the server.
+        <p className="text-sm text-slate-600">
+          Generate a private, expiring link so your client can review the scope and approve or request changes without creating an account.
         </p>
       </div>
 
