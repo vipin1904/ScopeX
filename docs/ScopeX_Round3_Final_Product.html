@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ScopeX — Round 3 Final Product Submission</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; line-height: 1.52; max-width: 820px; margin: 32px auto; padding: 0 24px; }
+    h1 { font-size: 25px; margin-bottom: 4px; color: #1e1b4b; }
+    h2 { font-size: 16px; margin-top: 22px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; color: #312e81; page-break-after: avoid; }
+    p, li { font-size: 12.5px; color: #334155; }
+    .meta { font-size: 12px; color: #475569; margin-bottom: 14px; }
+    .principle { background: #eef2ff; border-left: 4px solid #4f46e5; padding: 9px 14px; font-weight: 600; font-size: 12.5px; color: #1e1b4b; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 9px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; }
+    code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 11.5px; }
+    .shot { margin: 12px 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; page-break-inside: avoid; }
+    .shot img { width: 100%; display: block; }
+    .shot-cap { background: #f8fafc; padding: 6px 10px; font-size: 11px; color: #475569; border-top: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+  <h1>ScopeX — Evidence-Backed Project Scope &amp; Brief Builder</h1>
+  <div class="meta">
+    <strong>Event:</strong> CodeAstra India 2026 — Round 3 Final Product &nbsp;|&nbsp;
+    <strong>Team ID:</strong> vp755523900 &nbsp;|&nbsp;
+    <strong>Developer:</strong> Vipin Singh Panwar<br />
+    <strong>Live App:</strong> https://scope-x-atoj.vercel.app/ &nbsp;|&nbsp;
+    <strong>API:</strong> https://scopex-api.onrender.com/api/health &nbsp;|&nbsp;
+    <strong>Repo:</strong> https://github.com/vipin1904/ScopeX
+  </div>
+
+  <div class="principle">
+    Core Principle: AI MAY SUGGEST. EVIDENCE MUST SUPPORT. HUMANS MUST APPROVE.
+  </div>
+
+  <h2>1. Overview &amp; Problem Statement</h2>
+  <p>
+    Clients frequently send vague project requests, causing developers to guess requirements and face unpaid rework. ScopeX converts vague client messages into an evidence-backed, reviewable project scope before development begins by separating <strong>Evidence</strong> (verbatim quotes), <strong>Interpretation</strong>, and <strong>Human Approval</strong>.
+  </p>
+
+  <h2>2. Round 2 Commitments vs Round 3 Delivery</h2>
+  <table>
+    <tr><th>Round 2 Commitment</th><th>Round 3 Implementation</th><th>Evidence</th></tr>
+    <tr>
+      <td><strong>Change-Impact Analysis</strong></td>
+      <td>Rule-based engine triggered when an approved requirement is edited; compares previous vs. updated versions, flags direct/possible impacts across requirements, deliverables, integrations, decisions, and DoD with Accept/Investigate/Dismiss controls and timestamped change history.</td>
+      <td><code>server/src/services/impactAnalyzer.ts</code>, Figure 3, <code>round3.test.ts</code></td>
+    </tr>
+    <tr>
+      <td><strong>Client Approval Portal</strong></td>
+      <td>Server-backed <code>ApprovalStore</code> using cryptographically random tokens (SHA-256 hashed on server), expiry, revocation, duplicate-submission prevention (<code>409</code>), no-login client review page (<code>/approve/:token</code>), and outdated-approval detection when scope changes.</td>
+      <td><code>server/src/services/approvalStore.ts</code>, Figure 5, <code>round3.test.ts</code></td>
+    </tr>
+    <tr>
+      <td><strong>Definition of Done + Professional PDF</strong></td>
+      <td>Generates editable <code>SUGGESTED</code> completion criteria per approved requirement and exports a multi-page <em>Project Scope &amp; Approval Document</em> PDF with tables, page numbers, approval metadata, unresolved-items separation, and non-contract disclaimer.</td>
+      <td><code>dodGenerator.ts</code>, <code>pdfExporter.ts</code>, Figures 4 &amp; 6, downloaded 61 KB PDF</td>
+    </tr>
+  </table>
+
+  <h2>3. Complete User Journey (Round 3)</h2>
+  <ol>
+    <li><strong>Start &amp; Analyze:</strong> Paste a client message or load one of 3 demo scenarios; extract requirements via Gemini AI or deterministic fallback with verbatim quote verification.</li>
+    <li><strong>Review &amp; Resolve:</strong> Inspect highlighted quotes, ambiguity/conflict findings, missing-decision checklists, client questions, and deliverables.</li>
+    <li><strong>Define Completion &amp; Analyze Changes:</strong> Approve requirements, generate Definition of Done criteria, and edit any approved requirement to review its downstream Change-Impact report.</li>
+    <li><strong>Share &amp; Finalize:</strong> Generate a private expiring Client Approval link, collect client sign-off without login, and export the final Project Scope &amp; Approval Document PDF.</li>
+  </ol>
+
+  <h2>4. Technical Architecture, Security &amp; Fallback</h2>
+  <ul>
+    <li><strong>Stack:</strong> React 19, Vite, TypeScript, Tailwind CSS, React Router, <code>jspdf</code> + <code>jspdf-autotable</code> (Vercel) + Node.js, Express, TypeScript, Zod, Helmet, CORS, Rate Limiting (Render).</li>
+    <li><strong>AI &amp; Fallback:</strong> Optional Gemini REST API (<code>gemini-3.5-flash-lite</code>) with <code>&lt;UNTRUSTED_CLIENT_MESSAGE&gt;</code> prompt-injection isolation and automatic deterministic fallback.</li>
+    <li><strong>Security:</strong> Only SHA-256 token hashes stored on server; raw tokens and <code>GEMINI_API_KEY</code> are never logged or exposed to the browser.</li>
+  </ul>
+
+  <h2>5. Testing Methodology &amp; Actual Results</h2>
+  <p>
+    All <strong>25 automated tests</strong> (7 frontend + 18 backend across 5 test files) and both production builds passed after final edits. Live browser E2E testing verified Sample 1 analysis, Change-Impact detection (6 impacts), Definition of Done generation (10 criteria), Client Approval submission, and PDF download (61,076 bytes) with 0 console errors.
+  </p>
+
+  <h2>6. Working Product Screenshots</h2>
+  <div class="shot">
+    <img src="screenshots/01-home-input.png" alt="Home Input Screen" />
+    <div class="shot-cap">Figure 1: Home Input Screen with 3 Demo Scenarios and "Why ScopeX?" comparison.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/02-workspace-ledger.png" alt="Workspace Scope Ledger" />
+    <div class="shot-cap">Figure 2: Scope Ledger with Verbatim Quote Highlighting &amp; Completeness Summary.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/05-change-impact.png" alt="Change-Impact Analysis" />
+    <div class="shot-cap">Figure 3: Change-Impact Analysis identifying 6 downstream impacts after editing an approved requirement.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/06-definition-of-done.png" alt="Definition of Done" />
+    <div class="shot-cap">Figure 4: Definition of Done criteria generated from approved requirements (SUGGESTED until approved).</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/07-client-approval-portal.png" alt="Client Approval Portal" />
+    <div class="shot-cap">Figure 5: Public Client Approval Portal (/approve/:token) recording client approval without login.</div>
+  </div>
+  <div class="shot">
+    <img src="screenshots/08-pdf-export.png" alt="Project Brief & PDF Export" />
+    <div class="shot-cap">Figure 6: Project Brief &amp; Project Scope &amp; Approval Document PDF download.</div>
+  </div>
+
+  <h2>7. Known Limitations &amp; Future Roadmap</h2>
+  <ul>
+    <li><strong>Known Limitations:</strong> Developer drafts use browser <code>localStorage</code>; Render free-tier disk for <code>approvals.json</code> resets on redeploy/restart and has a 30–50s cold start after inactivity.</li>
+    <li><strong>Future Roadmap:</strong> Persistent free-tier database (PostgreSQL/Turso), side-by-side scope version diff, multilingual extraction, and issue-tracker exports.</li>
+  </ul>
+</body>
+</html>

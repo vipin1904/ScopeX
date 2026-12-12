@@ -2,10 +2,15 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { createAnalysisRouter } from './routes/analysisRoutes.js';
+import { createRound3Router } from './routes/round3Routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import type { AIProvider } from './services/aiProvider.js';
+import type { ApprovalStore } from './services/approvalStore.js';
 
-export function createApp(customProvider?: AIProvider) {
+export function createApp(
+  customProvider?: AIProvider,
+  customApprovalStore?: ApprovalStore
+) {
   const app = express();
 
   app.use(helmet());
@@ -18,7 +23,6 @@ export function createApp(customProvider?: AIProvider) {
   app.use(
     cors({
       origin(origin, callback) {
-        // Allow requests with no origin (curl, health checks, server-to-server)
         if (!origin) {
           callback(null, true);
           return;
@@ -30,13 +34,14 @@ export function createApp(customProvider?: AIProvider) {
         callback(new Error('Not allowed by CORS'));
       },
       methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type'],
+      allowedHeaders: ['Content-Type', 'x-owner-secret'],
     })
   );
 
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '200kb' }));
 
   app.use('/api', createAnalysisRouter(customProvider));
+  app.use('/api', createRound3Router(customApprovalStore));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Endpoint not found.' });

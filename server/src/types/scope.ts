@@ -29,7 +29,6 @@ export interface RequirementItem {
   relatedMissingDecisionId?: string;
   evidence: EvidenceVerification;
   category?: string;
-  /** IDs of related requirements/deliverables for Round 3 change impact analysis */
   relatedIds?: string[];
 }
 
@@ -82,6 +81,77 @@ export interface DeliverableItem {
   label: DeliverableLabel;
   completed: boolean;
   relatedRequirementId?: string;
+}
+
+/* ---------------- Round 3 Types ---------------- */
+
+export type ImpactSeverity =
+  | 'Direct impact'
+  | 'Possible impact — review required'
+  | 'No identified impact';
+
+export type ImpactCategory =
+  | 'Functional requirement'
+  | 'Technical requirement'
+  | 'Integration'
+  | 'Deliverable'
+  | 'Client decision'
+  | 'Definition of Done';
+
+export type ImpactDecision = 'pending' | 'accepted' | 'dismissed' | 'investigating';
+
+export interface ImpactItem {
+  id: string;
+  targetId?: string;
+  targetTitle: string;
+  category: ImpactCategory;
+  severity: ImpactSeverity;
+  reason: string;
+  decision: ImpactDecision;
+}
+
+export interface RequirementChangeRecord {
+  id: string;
+  requirementId: string;
+  requirementTitle: string;
+  previousTitle: string;
+  previousInterpretation: string;
+  previousStatus: RequirementStatus;
+  newTitle: string;
+  newInterpretation: string;
+  newStatus: RequirementStatus;
+  changedAt: string;
+  impacts: ImpactItem[];
+}
+
+export type DoDStatus = 'pending' | 'completed';
+export type DoDApproval = 'SUGGESTED' | 'APPROVED';
+
+export interface DefinitionOfDoneItem {
+  id: string;
+  requirementId: string;
+  requirementTitle: string;
+  criterion: string;
+  status: DoDStatus;
+  approvalStatus: DoDApproval;
+  humanEdited: boolean;
+}
+
+export type ClientApprovalDecision = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
+
+export interface ClientScopeSnapshot {
+  projectTitle: string;
+  projectType: ProjectType;
+  scopeVersion: number;
+  originalRequest: string;
+  overview: string;
+  confirmedRequirements: Array<{ id: string; title: string; interpretation: string; exactQuote: string }>;
+  unresolvedRequirements: Array<{ id: string; title: string; interpretation: string; status: RequirementStatus }>;
+  deliverables: Array<{ id: string; title: string; label: DeliverableLabel }>;
+  assumptions: string[];
+  exclusions: string[];
+  definitionOfDone: Array<{ id: string; requirementTitle: string; criterion: string; approvalStatus: DoDApproval }>;
+  openQuestions: Array<{ id: string; question: string; priority: QuestionPriority }>;
 }
 
 export interface AnalysisResult {

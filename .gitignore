@@ -19,6 +19,7 @@ server/.env.local
 npm-debug.log*
 .DS_Store
 Thumbs.db
+server/data/
 
 # Test coverage
 coverage/

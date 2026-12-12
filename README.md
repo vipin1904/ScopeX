@@ -5,116 +5,142 @@
 
 ---
 
-## Problem Statement
+## 1. Project Overview & Problem Statement
 
-Clients frequently send vague project requests (e.g., *"I want an online clothing store with a modern design. Customers should be able to browse products, purchase online and track their orders. I also need an admin panel. Please finish it within two weeks."*). Developers make assumptions, miss critical decisions, and face costly rework.
+Clients frequently send vague project messages (for example: *"I want an online clothing store with a modern design. Customers should be able to browse products, purchase online and track their orders. I also need an admin panel. Please finish it within two weeks."*). Developers make assumptions, miss critical decisions, and face unnecessary rework.
 
-**ScopeX** converts vague client messages into an **evidence-backed project scope**. It separates what the client actually wrote from what remains unclear, missing, or suggested.
+**ScopeX** converts vague client requests into an **evidence-backed, human-approved project scope** by maintaining three separate layers:
+1. **Evidence:** The client's exact original words (`startIndex`–`endIndex` verified in code).
+2. **Interpretation:** What ScopeX thinks those words mean.
+3. **Human Decision:** Whether a human approved, rejected, or left an item pending.
 
 > **Core Principle:** AI MAY SUGGEST. EVIDENCE MUST SUPPORT. HUMANS MUST APPROVE.
 
 ---
 
-## Implemented Features (Round 2)
+## 2. Features
 
-1. **Request Input & 3 Demo Scenarios (`/`):**
-   - Paste any client message, choose a project type (`Website`, `E-commerce website`, `Mobile application`, `General software project`, `Other`), and opt in/out of external AI processing.
-   - Includes **3 ready-to-use demo scenarios** (E-commerce Website, Mobile Application, Business Website) that run through the live backend analysis engine without requiring an API key, plus a **"Why ScopeX?"** comparison.
-2. **Advanced Ambiguity & Possible-Conflict Detection (`server/src/services/ambiguityAnalyzer.ts`):**
-   - Detects vague words (`modern`, `professional`, `premium`, `fast`, `simple`, `user-friendly`, `affordable`, `scalable`, `high quality`), relative dates (`next week`, `within two weeks`, `ASAP`), incomplete technical specs, and possible conflicts (e.g., public access vs mandatory registration), each with exact phrase, position, explanation, and suggested question.
-3. **Backend Quote Verification & Evidence Traceability (`server/src/services/quoteVerifier.ts`):**
-   - Every extracted requirement's quotation is checked verbatim against the original client message with exact character positions (`startIndex`–`endIndex`), and highlighted directly in the Original Client Request panel when selected.
-   - Clearly separates **Verified Quote**, **Interpretation**, and **Human Approval**. Unverified quotations are marked **Unsupported** and downgraded to `UNCLEAR` or `SUGGESTED`.
-4. **Requirement Classification & Scope Ledger:**
-   - Statuses: `STATED`, `UNCLEAR`, `MISSING`, `SUGGESTED`.
-   - Separate human `Approval` state (`Pending Approval`, `APPROVED`, `REJECTED`).
-   - Inline editing, manual requirement addition, deletion, and human-edit tracking, with responsive mobile cards and desktop table views.
-5. **Deterministic Missing-Decision Checklists:**
-   - Project-type-specific checklists for Website, E-commerce, Mobile App, General Software, and Other.
-   - Explains why each unmentioned decision matters without inventing client quotes.
-6. **Prioritized Client Questions & Deliverables Checklist:**
-   - Generates plain-English questions (`High`, `Medium`, `Low` priority) with Copy One, Copy All, Edit, and Remove actions.
-   - Labels each deliverable as `Supported by client request`, `To be confirmed`, or `Suggested`.
-7. **Editable 13-Section Project Brief & Exports:**
-   - Excludes rejected items and unapproved suggestions from confirmed requirements.
-   - Marks unresolved details as `To be confirmed`.
-   - Supports Copy Full Brief, Copy Questions, Copy Deliverables, `.md` download, `.txt` download, and Print / Save as PDF.
-8. **Smart Scope Completeness Summary & Local Draft Persistence:**
-   - Live counts derived directly from application state (`Total Reqs`, `Verified Quotes`, `No Quote`, `Stated`, `Unclear`, `Missing`, `Suggested`, `Approved`, `Pending`, `Critical Qs`) plus a plain-English readiness summary.
-   - Auto-saves drafts to `localStorage` (`/drafts`) with no login required.
-9. **Deterministic Fallback Engine:**
-   - Works out-of-the-box without any API key, and automatically falls back if an external AI provider fails, times out, or returns invalid JSON.
+### Evidence-Backed Scope Workflow
+- **Request Input & 3 Demo Scenarios (`/`):** Paste any client request, pick a project type, opt in/out of external AI, or load one of 3 sample requests.
+- **Verbatim Quote Verification:** Checks every extracted quote against the raw client text and downgrades unverified claims.
+- **Ambiguity & Possible-Conflict Detection:** Flags vague words (`modern`, `professional`, `fast`, `simple`), relative dates (`within two weeks`, `ASAP`), incomplete specs (`online payment`, `admin panel`), and possible conflicts.
+- **Interactive Scope Ledger:** Edit, approve, reject, add, or delete requirements; click any row to highlight its source quote in the original message.
+- **Missing-Decision Checklists, Client Questions & Deliverables:** Project-type checklists, prioritized plain-English questions, and labeled deliverables.
+- **Editable 13-Section Project Brief & Local Drafts:** Copy, `.md`/`.txt` export, and automatic `localStorage` persistence.
+
+### Round 3 Capabilities
+- **Change-Impact Analysis:** Automatically detects edits to approved requirements, compares previous vs. updated versions, identifies direct/possible impacts across requirements, deliverables, integrations, client decisions, and Definition of Done criteria, and records timestamped change history.
+- **Client Approval Portal (`/approve/:token`):** Generates cryptographically random, expiring share links (only SHA-256 hashes stored on the server). Clients review scope without logging in and submit `APPROVED` or `CHANGES_REQUESTED` with comments. Supports revocation, duplicate-submission prevention, and outdated-approval detection when scope changes.
+- **Definition of Done + Professional PDF Export:** Generates `SUGGESTED` completion criteria from approved requirements (editable and developer-approvable) and exports a multi-page **Project Scope & Approval Document** PDF via `jspdf` and `jspdf-autotable`.
 
 ---
 
-## Technology Stack
+## 3. Screenshots
 
-- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS, React Router, Lucide Icons
-- **Backend:** Node.js, Express.js, TypeScript, Helmet, CORS, Express Rate Limit
-- **Validation:** Zod (request payloads & strict AI JSON schema)
-- **AI Provider (Optional):** Google Gemini REST API (`GEMINI_API_KEY`, free tier) behind a replaceable `AIProvider` interface, with a full deterministic TypeScript fallback engine
-- **Storage:** Browser `localStorage` (`scopex_drafts_v1`)
+- [Home Input Screen](docs/screenshots/01-home-input.png)
+- [Scope Ledger & Evidence Traceability](docs/screenshots/02-workspace-ledger.png)
+- [Change-Impact Analysis](docs/screenshots/05-change-impact.png)
+- [Definition of Done](docs/screenshots/06-definition-of-done.png)
+- [Client Approval Portal](docs/screenshots/07-client-approval-portal.png)
+- [Project Brief & PDF Export](docs/screenshots/08-pdf-export.png)
+- [Mobile Responsive View](docs/screenshots/04-mobile-responsive.png)
+
+---
+
+## 4. Technology Stack & Architecture
+
+- **Frontend:** React 19, Vite, TypeScript, Tailwind CSS, React Router, Lucide Icons, `jspdf`, `jspdf-autotable`
+- **Backend:** Node.js, Express.js, TypeScript, Zod, Helmet, CORS, Express Rate Limit
+- **AI & Fallback:** Optional Google Gemini REST API (`gemini-3.5-flash-lite`) behind a replaceable `AIProvider` interface + deterministic TypeScript fallback engine
+- **Persistence:** Browser `localStorage` for developer drafts (`scopex_drafts_v1`); file-backed JSON `ApprovalStore` (`server/data/approvals.json`) for server-side client approval links
 - **Testing:** Vitest, Supertest, React Testing Library
 
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full API and architecture overview.
+
 ---
 
-## Project Structure
+## 5. Folder Structure
 
 ```text
 ├── src/
 │   ├── components/         # Navbar, StatusBadge, OriginalRequestPanel, OpenDecisionsSummary, WorkflowProgress
 │   ├── features/
 │   │   ├── analysis/       # RequestInputForm, AmbiguityFindingsPanel
-│   │   ├── ledger/         # ScopeLedger, MissingDecisionsList
-│   │   ├── questions/      # ClientQuestionsList
+│   │   ├── approval/       # ClientApprovalSharePanel
+│   │   ├── brief/          # ProjectBriefEditor
 │   │   ├── deliverables/   # DeliverablesChecklist
-│   │   └── brief/          # ProjectBriefEditor
-│   ├── pages/              # HomePage, WorkspacePage, DraftsPage, HowItWorksPage
+│   │   ├── dod/            # DefinitionOfDonePanel
+│   │   ├── impact/         # ChangeImpactPanel
+│   │   ├── ledger/         # ScopeLedger, MissingDecisionsList
+│   │   └── questions/      # ClientQuestionsList
+│   ├── pages/              # HomePage, WorkspacePage, ClientPortalPage, DraftsPage, HowItWorksPage
 │   ├── services/           # api.ts, draftStorage.ts
 │   ├── types/              # scope.ts
-│   └── utils/              # briefGenerator.ts, clipboard.ts
+│   └── utils/              # briefGenerator.ts, clipboard.ts, pdfExporter.ts
 ├── server/
 │   └── src/
-│       ├── controllers/    # analysisController.ts
+│       ├── controllers/    # analysisController.ts, round3Controller.ts
 │       ├── middleware/     # errorHandler.ts
-│       ├── routes/         # analysisRoutes.ts
-│       ├── schemas/        # analysisSchema.ts (Zod)
-│       ├── services/       # aiProvider.ts, ambiguityAnalyzer.ts, quoteVerifier.ts,
-│       │                   # requirementExtractor.ts, requirementClassifier.ts,
-│       │                   # gapAnalyzer.ts, questionGenerator.ts, deliverablesBuilder.ts, briefBuilder.ts
+│       ├── routes/         # analysisRoutes.ts, round3Routes.ts
+│       ├── schemas/        # analysisSchema.ts, round3Schema.ts
+│       ├── services/       # aiProvider.ts, ambiguityAnalyzer.ts, approvalStore.ts,
+│       │                   # dodGenerator.ts, gapAnalyzer.ts, impactAnalyzer.ts,
+│       │                   # questionGenerator.ts, quoteVerifier.ts, requirementExtractor.ts
 │       └── types/          # scope.ts
-└── docs/                   # Architecture, 20-case evaluation report, screenshots, Round 2 PDF
+└── docs/                   # Architecture, Testing Report, Evaluation Report, Changelog, Roadmap, PDFs
 ```
 
 ---
 
-## Local Development & Testing
+## 6. Prerequisites, Installation & Local Setup
+
+- **Prerequisites:** Node.js `v20+` (verified on `v24.12.0`) and npm `v10+`.
 
 ```bash
-# Install dependencies
+# 1. Clone and install dependencies
+git clone https://github.com/vipin1904/ScopeX.git
+cd ScopeX
 npm install
 npm --prefix server install
 
-# Run frontend & backend together
-npm run dev:all
-
-# Run all automated tests (frontend, backend, and 20-case evaluation suite)
-npm run test:all
+# 2. Configure environment variables
+# Frontend (.env, optional for local dev):
+#   VITE_API_URL=   (leave empty in dev; Vite proxies /api to http://localhost:3001)
+# Backend (server/.env):
+cp server/.env.example server/.env
 ```
 
-See [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md) for the 20-case evaluation results and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system architecture.
+### Environment Variables (`server/.env`)
+- `PORT=3001`
+- `NODE_ENV=development`
+- `CORS_ORIGIN=http://localhost:5173`
+- `GEMINI_API_KEY=` *(optional; free Google AI Studio key — ScopeX runs on its deterministic fallback engine without it)*
+- `GEMINI_MODEL=gemini-3.5-flash-lite`
+- `APPROVAL_STORE_PATH=` *(optional custom path for `approvals.json`)*
+
+### Local Commands
+
+```bash
+npm run dev:all       # Start frontend (5173) and backend (3001) together
+npm run test:all      # Run all frontend, backend, and 20-case evaluation tests
+npm run build         # Build frontend production bundle
+npm --prefix server run build   # Build backend TypeScript
+```
 
 ---
 
-## Known Limitations (Round 2)
+## 7. Security, Privacy & Current Limitations
 
-- Drafts are stored in browser `localStorage`; clearing browser data removes saved drafts.
-- External AI extraction requires a server-side `GEMINI_API_KEY`; without it, ScopeX runs exclusively on its deterministic TypeScript engine.
+- **Security:** Raw approval tokens are never stored on the server (only SHA-256 hashes); `GEMINI_API_KEY` is server-only; client messages are isolated with `<UNTRUSTED_CLIENT_MESSAGE>` tags; endpoints are rate-limited and Zod-validated.
+- **Limitations:**
+  - Developer drafts use browser `localStorage` (no cross-device sync).
+  - On Render's free tier, `server/data/approvals.json` is stored on ephemeral disk and resets when the instance restarts/redeploys, and cold starts take ~30–50 seconds after inactivity.
 
 ---
 
-## Planned Round 3 Improvements
+## 8. Documentation & Reports
 
-- **Change Impact Analysis:** Rule-based dependency tracking when an approved requirement changes.
-- **Client Approval Portal:** Secure, expiring share links for clients to answer questions and approve scope without an account.
-- **Definition of Done & Styled PDF Export:** Measurable acceptance criteria generated per approved requirement.
+- [Testing Report](docs/TESTING_REPORT.md)
+- [20-Case Evaluation Report](docs/EVALUATION_REPORT.md)
+- [Round 3 Changelog](docs/ROUND3_CHANGELOG.md)
+- [Product Roadmap](docs/PRODUCT_ROADMAP.md)

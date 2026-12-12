@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  CheckSquare,
   ClipboardList,
   FileText,
+  GitCompare,
   HelpCircle,
   Info,
   ListChecks,
   PlusCircle,
+  Share2,
   Table2,
   Trash2,
 } from 'lucide-react';
@@ -15,21 +18,38 @@ import { OpenDecisionsSummary } from '../components/OpenDecisionsSummary';
 import { OriginalRequestPanel } from '../components/OriginalRequestPanel';
 import { StatusLegend, WorkflowProgress } from '../components/WorkflowProgress';
 import { AmbiguityFindingsPanel } from '../features/analysis/AmbiguityFindingsPanel';
+import { ClientApprovalSharePanel } from '../features/approval/ClientApprovalSharePanel';
 import { ProjectBriefEditor } from '../features/brief/ProjectBriefEditor';
 import { DeliverablesChecklist } from '../features/deliverables/DeliverablesChecklist';
+import { DefinitionOfDonePanel } from '../features/dod/DefinitionOfDonePanel';
+import { ChangeImpactPanel } from '../features/impact/ChangeImpactPanel';
 import { MissingDecisionsList } from '../features/ledger/MissingDecisionsList';
 import { ScopeLedger } from '../features/ledger/ScopeLedger';
 import { ClientQuestionsList } from '../features/questions/ClientQuestionsList';
+import {
+  analyzeRequirementChangeAPI,
+  generateDoDCriteriaAPI,
+  notifyScopeUpdatedAPI,
+} from '../services/api';
 import { deleteDraft, getDraftById, saveDraft } from '../services/draftStorage';
 import {
   PROJECT_TYPE_OPTIONS,
   type AmbiguityFinding,
+  type ImpactDecision,
   type MissingDecisionItem,
   type RequirementItem,
   type ScopeDraft,
 } from '../types/scope';
 
-type TabKey = 'ledger' | 'missing' | 'questions' | 'deliverables' | 'brief';
+type TabKey =
+  | 'ledger'
+  | 'missing'
+  | 'questions'
+  | 'deliverables'
+  | 'dod'
+  | 'impact'
+  | 'brief'
+  | 'approval';
 
 export function WorkspacePage() {
   const { id } = useParams<{ id: string }>();
@@ -42,6 +62,8 @@ export function WorkspacePage() {
     endIndex: number;
     label?: string;
   } | null>(null);
+  const [impactNotice, setImpactNotice] = useState<string | null>(null);
+  const [isGeneratingDoD, setIsGeneratingDoD] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -63,11 +85,21 @@ export function WorkspacePage() {
     }
   }, [id]);
 
-  const updateDraft = (updater: (prev: ScopeDraft) => ScopeDraft) => {
+  const updateDraft = (
+    updater: (prev: ScopeDraft) => ScopeDraft,
+    bumpVersion = false
+  ) => {
     setDraft((prev) => {
       if (!prev) return prev;
-      const next = saveDraft(updater(prev));
-      return next;
+      let updated = updater(prev);
+      if (bumpVersion) {
+        const nextVersion = (prev.scopeVersion ?? 1) + 1;
+        updated = { ...updated, scopeVersion: nextVersion };
+        if (updated.clientApproval?.shareId) {
+          void notifyScopeUpdatedAPI(updated.clientApproval.shareId, nextVersion);
+        }
+      }
+      return saveDraft(updated);
     });
   };
 
@@ -92,6 +124,97 @@ export function WorkspacePage() {
   const projectTypeLabel =
     PROJECT_TYPE_OPTIONS.find((o) => o.value === draft.projectType)?.label ??
     draft.projectType;
+
+  const handleRequirementsChange = async (nextRequirements: RequirementItem[]) => {
+    const prevRequirements = draft.requirements;
+
+    // Detect if an already-APPROVED requirement had its title/interpretation/status edited
+    const editedApproved: Array<{
+      previous: RequirementItem;
+      updated: RequirementItem;
+    }> = [];
+    for (const nextReq of nextRequirements) {
+      const prevReq = prevRequirements.find((r) => r.id === nextReq.id);
+      if (
+        prevReq &&
+        prevReq.approvalStatus === 'APPROVED' &&
+        (prevReq.title !== nextReq.title ||
+          prevReq.interpretation !== nextReq.interpretation ||
+          prevReq.status !== nextReq.status)
+      ) {
+        editedApproved.push({ previous: prevReq, updated: nextReq });
+      }
+    }
+
+    const scopeChangedAfterClientApproval =
+      draft.clientApproval?.decision === 'APPROVED' &&
+      (editedApproved.length > 0 ||
+        nextRequirements.length !== prevRequirements.length);
+
+    updateDraft(
+      (prev) => ({ ...prev, requirements: nextRequirements }),
+      editedApproved.length > 0 || scopeChangedAfterClientApproval
+    );
+
+    if (editedApproved.length > 0) {
+      for (const pair of editedApproved) {
+        try {
+          const changeRecord = await analyzeRequirementChangeAPI({
+            previous: pair.previous,
+            updated: pair.updated,
+            allRequirements: nextRequirements,
+            deliverables: draft.deliverables,
+            missingDecisions: draft.missingDecisions,
+            definitionOfDone: draft.definitionOfDone ?? [],
+          });
+          updateDraft((prev) => ({
+            ...prev,
+            changeHistory: [changeRecord, ...(prev.changeHistory ?? [])],
+          }));
+          setImpactNotice(
+            `Change-Impact Analysis ran for "${pair.updated.title}" (${changeRecord.impacts.length} impact item(s) identified).`
+          );
+        } catch {
+          setImpactNotice(
+            `Edited approved requirement "${pair.updated.title}". Could not reach backend impact analyzer.`
+          );
+        }
+      }
+    }
+  };
+
+  const handleGenerateDoD = async () => {
+    setIsGeneratingDoD(true);
+    try {
+      const criteria = await generateDoDCriteriaAPI(
+        draft.requirements,
+        draft.definitionOfDone ?? []
+      );
+      updateDraft((prev) => ({ ...prev, definitionOfDone: criteria }));
+    } finally {
+      setIsGeneratingDoD(false);
+    }
+  };
+
+  const handleUpdateImpactDecision = (
+    changeId: string,
+    impactId: string,
+    decision: ImpactDecision
+  ) => {
+    updateDraft((prev) => ({
+      ...prev,
+      changeHistory: (prev.changeHistory ?? []).map((rec) =>
+        rec.id === changeId
+          ? {
+              ...rec,
+              impacts: rec.impacts.map((imp) =>
+                imp.id === impactId ? { ...imp, decision } : imp
+              ),
+            }
+          : rec
+      ),
+    }));
+  };
 
   const handleSelectRequirement = (req: RequirementItem) => {
     setSelectedReqId(req.id);
@@ -162,6 +285,8 @@ export function WorkspacePage() {
   const openMissingCount = draft.missingDecisions.filter(
     (m) => m.status === 'MISSING'
   ).length;
+  const dodCount = (draft.definitionOfDone ?? []).length;
+  const changeCount = (draft.changeHistory ?? []).length;
 
   const tabs: Array<{
     key: TabKey;
@@ -194,9 +319,26 @@ export function WorkspacePage() {
       icon: <ListChecks className="h-4 w-4" />,
     },
     {
+      key: 'dod',
+      label: 'Definition of Done',
+      count: dodCount,
+      icon: <CheckSquare className="h-4 w-4" />,
+    },
+    {
+      key: 'impact',
+      label: 'Change Impact',
+      count: changeCount,
+      icon: <GitCompare className="h-4 w-4" />,
+    },
+    {
       key: 'brief',
       label: 'Project Brief',
       icon: <FileText className="h-4 w-4" />,
+    },
+    {
+      key: 'approval',
+      label: 'Client Approval',
+      icon: <Share2 className="h-4 w-4" />,
     },
   ];
 
@@ -223,6 +365,8 @@ export function WorkspacePage() {
               </strong>
             </span>
             <span>•</span>
+            <span>Version v{draft.scopeVersion ?? 1}</span>
+            <span>•</span>
             <span>Auto-saved locally</span>
           </div>
         </div>
@@ -247,6 +391,22 @@ export function WorkspacePage() {
       </div>
 
       <WorkflowProgress draft={draft} activeTab={activeTab} />
+
+      {impactNotice && (
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          <div className="flex items-center gap-2">
+            <GitCompare className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>{impactNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('impact')}
+            className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+          >
+            Review Change Impact
+          </button>
+        </div>
+      )}
 
       {draft.fallbackNotice && (
         <div className="no-print flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
@@ -297,7 +457,7 @@ export function WorkspacePage() {
               aria-selected={active}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors ${
                 active
                   ? 'border-indigo-600 text-indigo-700'
                   : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
@@ -327,9 +487,9 @@ export function WorkspacePage() {
             requirements={draft.requirements}
             selectedId={selectedReqId}
             onSelect={handleSelectRequirement}
-            onChange={(requirements) =>
-              updateDraft((prev) => ({ ...prev, requirements }))
-            }
+            onChange={(reqs) => {
+              void handleRequirementsChange(reqs);
+            }}
           />
         )}
 
@@ -361,11 +521,42 @@ export function WorkspacePage() {
           />
         )}
 
+        {activeTab === 'dod' && (
+          <DefinitionOfDonePanel
+            requirements={draft.requirements}
+            criteria={draft.definitionOfDone ?? []}
+            onGenerate={handleGenerateDoD}
+            isGenerating={isGeneratingDoD}
+            onChange={(definitionOfDone) =>
+              updateDraft((prev) => ({ ...prev, definitionOfDone }))
+            }
+          />
+        )}
+
+        {activeTab === 'impact' && (
+          <ChangeImpactPanel
+            changeHistory={draft.changeHistory ?? []}
+            onUpdateImpactDecision={handleUpdateImpactDecision}
+          />
+        )}
+
         {activeTab === 'brief' && (
           <ProjectBriefEditor
             draft={draft}
             onSaveCustomBrief={(customBriefMarkdown) =>
               updateDraft((prev) => ({ ...prev, customBriefMarkdown }))
+            }
+          />
+        )}
+
+        {activeTab === 'approval' && (
+          <ClientApprovalSharePanel
+            draft={draft}
+            onUpdateApproval={(clientApproval) =>
+              updateDraft((prev) => ({ ...prev, clientApproval }))
+            }
+            onUpdateMeta={(patch) =>
+              updateDraft((prev) => ({ ...prev, ...patch }))
             }
           />
         )}

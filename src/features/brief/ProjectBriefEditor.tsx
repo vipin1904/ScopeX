@@ -10,6 +10,7 @@ import {
 import type { ScopeDraft } from '../../types/scope';
 import { buildProjectBriefMarkdown } from '../../utils/briefGenerator';
 import { copyToClipboard, downloadTextFile } from '../../utils/clipboard';
+import { exportProfessionalScopePDF } from '../../utils/pdfExporter';
 
 interface ProjectBriefEditorProps {
   draft: ScopeDraft;
@@ -65,6 +66,11 @@ export function ProjectBriefEditor({
 
   const handlePrintPdf = () => {
     window.print();
+  };
+
+  const handleDownloadProPdf = () => {
+    exportProfessionalScopePDF(draft);
+    showFeedback('Downloaded Project Scope & Approval Document PDF.');
   };
 
   const handleStartEdit = () => {
@@ -152,11 +158,20 @@ export function ProjectBriefEditor({
 
           <button
             type="button"
+            onClick={handleDownloadProPdf}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download PDF
+          </button>
+
+          <button
+            type="button"
             onClick={handlePrintPdf}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <Printer className="h-3.5 w-3.5" />
-            Print / PDF
+            Print
           </button>
         </div>
       </div>

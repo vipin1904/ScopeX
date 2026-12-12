@@ -72,7 +72,7 @@ export function RequestInputForm({
     >
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Turn unclear client requests into clear project briefs.
+          Turn vague client requests into an agreed project scope.
         </h1>
         <p className="mt-2 text-base text-slate-600">
           Paste a client message. ScopeX will identify what is confirmed, what needs

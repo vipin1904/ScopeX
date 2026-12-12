@@ -64,20 +64,20 @@ export function HowItWorksPage() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-base font-semibold text-slate-900">
-          Planned Round 3 Improvements (Roadmap)
+          Round 3 Capabilities (Implemented)
         </h2>
         <p className="mt-1 text-xs text-slate-600">
-          The following capabilities are planned for Round 3 and are intentionally separated from the current Round 2 MVP:
+          ScopeX includes the full Round 3 alignment and approval workflow:
         </p>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs text-slate-700">
           <li>
-            <strong>Change Impact Analysis:</strong> Rule-based dependency tracking when an approved requirement changes.
+            <strong>Change-Impact Analysis:</strong> Rule-based dependency tracking when an approved requirement is edited, recording change history and flagging affected items for human review.
           </li>
           <li>
-            <strong>Client Approval Portal:</strong> Secure, expiring share links for clients to answer questions and approve scope directly.
+            <strong>Client Approval Portal:</strong> Secure, hashed, expiring share links for clients to review scope and approve or request changes without creating an account.
           </li>
           <li>
-            <strong>Definition of Done &amp; Styled PDF Export:</strong> Measurable acceptance criteria generated per approved requirement.
+            <strong>Definition of Done &amp; Professional PDF:</strong> Measurable completion criteria generated from approved requirements (labeled SUGGESTED until approved) and a multi-page Project Scope &amp; Approval Document PDF export.
           </li>
         </ul>
       </section>

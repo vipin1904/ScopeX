@@ -83,6 +83,76 @@ export interface DeliverableItem {
   relatedRequirementId?: string;
 }
 
+/* ---------------- Round 3 Types ---------------- */
+
+export type ImpactSeverity =
+  | 'Direct impact'
+  | 'Possible impact — review required'
+  | 'No identified impact';
+
+export type ImpactCategory =
+  | 'Functional requirement'
+  | 'Technical requirement'
+  | 'Integration'
+  | 'Deliverable'
+  | 'Client decision'
+  | 'Definition of Done';
+
+export type ImpactDecision = 'pending' | 'accepted' | 'dismissed' | 'investigating';
+
+export interface ImpactItem {
+  id: string;
+  targetId?: string;
+  targetTitle: string;
+  category: ImpactCategory;
+  severity: ImpactSeverity;
+  reason: string;
+  decision: ImpactDecision;
+}
+
+export interface RequirementChangeRecord {
+  id: string;
+  requirementId: string;
+  requirementTitle: string;
+  previousTitle: string;
+  previousInterpretation: string;
+  previousStatus: RequirementStatus;
+  newTitle: string;
+  newInterpretation: string;
+  newStatus: RequirementStatus;
+  changedAt: string;
+  impacts: ImpactItem[];
+}
+
+export type DoDStatus = 'pending' | 'completed';
+export type DoDApproval = 'SUGGESTED' | 'APPROVED';
+
+export interface DefinitionOfDoneItem {
+  id: string;
+  requirementId: string;
+  requirementTitle: string;
+  criterion: string;
+  status: DoDStatus;
+  approvalStatus: DoDApproval;
+  humanEdited: boolean;
+}
+
+export type ClientApprovalDecision = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED';
+
+export interface ClientApprovalLinkInfo {
+  shareId: string;
+  shareUrl: string;
+  scopeVersion: number;
+  createdAt: string;
+  expiresAt: string;
+  revoked: boolean;
+  decision: ClientApprovalDecision;
+  clientName?: string;
+  clientComment?: string;
+  respondedAt?: string;
+  approvedVersion?: number;
+}
+
 export interface ScopeDraft {
   id: string;
   title: string;
@@ -97,6 +167,15 @@ export interface ScopeDraft {
   questions: ClientQuestionItem[];
   deliverables: DeliverableItem[];
   customBriefMarkdown?: string;
+  /* Round 3 state */
+  scopeVersion?: number;
+  changeHistory?: RequirementChangeRecord[];
+  definitionOfDone?: DefinitionOfDoneItem[];
+  assumptions?: string[];
+  exclusions?: string[];
+  clientName?: string;
+  developerName?: string;
+  clientApproval?: ClientApprovalLinkInfo;
   createdAt: string;
   updatedAt: string;
 }
