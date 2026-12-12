@@ -49,7 +49,7 @@ export function AmbiguityFindingsPanel({
         </span>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5">
         {findings.map((finding) => {
           const badge = KIND_LABELS[finding.kind];
           return (

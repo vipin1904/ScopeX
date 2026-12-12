@@ -15,6 +15,7 @@ import {
   EvidenceBadge,
   RequirementStatusBadge,
 } from '../../components/StatusBadge';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import type {
   ApprovalStatus,
   RequirementItem,
@@ -43,6 +44,7 @@ export function ScopeLedger({
   const [newTitle, setNewTitle] = useState('');
   const [newInterpretation, setNewInterpretation] = useState('');
   const [newQuote, setNewQuote] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<RequirementItem | null>(null);
 
   const selectedReq =
     requirements.find((r) => r.id === selectedId) ?? requirements[0] ?? null;
@@ -79,10 +81,7 @@ export function ScopeLedger({
   };
 
   const handleDelete = (req: RequirementItem) => {
-    if (!window.confirm(`Delete requirement "${req.title}" from the Scope Ledger?`)) {
-      return;
-    }
-    onChange(requirements.filter((r) => r.id !== req.id));
+    setPendingDelete(req);
   };
 
   const handleAddManual = (e: React.FormEvent) => {
@@ -638,6 +637,19 @@ export function ScopeLedger({
           </div>
         </section>
       )}
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete requirement?"
+        description={`Remove "${pendingDelete?.title ?? ''}" from the Scope Ledger?`}
+        confirmLabel="Delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            onChange(requirements.filter((r) => r.id !== pendingDelete.id));
+          }
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

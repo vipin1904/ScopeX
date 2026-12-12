@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import type { DefinitionOfDoneItem, RequirementItem } from '../../types/scope';
 
 interface DefinitionOfDonePanelProps {
@@ -32,6 +33,20 @@ export function DefinitionOfDonePanel({
   const [selectedReqId, setSelectedReqId] = useState(approvedReqs[0]?.id ?? '');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<DefinitionOfDoneItem | null>(
+    null
+  );
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, DefinitionOfDoneItem[]>();
+    for (const item of criteria) {
+      const key = item.requirementTitle || 'General Project';
+      const list = map.get(key) ?? [];
+      list.push(item);
+      map.set(key, list);
+    }
+    return Array.from(map.entries());
+  }, [criteria]);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,11 +107,6 @@ export function DefinitionOfDonePanel({
     setEditingId(null);
   };
 
-  const handleDelete = (item: DefinitionOfDoneItem) => {
-    if (!window.confirm('Delete this completion criterion?')) return;
-    onChange(criteria.filter((c) => c.id !== item.id));
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -105,7 +115,8 @@ export function DefinitionOfDonePanel({
             Definition of Done (Completion Criteria)
           </h2>
           <p className="text-xs text-slate-600">
-            Measurable conditions generated from human-approved requirements. Generated items are labeled <strong>SUGGESTED</strong> until approved by a developer.
+            Measurable conditions grouped by requirement. Generated items are labeled{' '}
+            <strong>SUGGESTED</strong> until approved by a developer.
           </p>
         </div>
 
@@ -155,7 +166,7 @@ export function DefinitionOfDonePanel({
           value={newCriterion}
           onChange={(e) => setNewCriterion(e.target.value)}
           placeholder="Add a custom completion criterion..."
-          className="min-w-[220px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="min-w-[200px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
         />
         <button
           type="submit"
@@ -166,129 +177,159 @@ export function DefinitionOfDonePanel({
         </button>
       </form>
 
-      {criteria.length === 0 ? (
+      {grouped.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
           No Definition of Done criteria yet. Approve requirements in the Scope Ledger and click "Generate Criteria".
         </div>
       ) : (
-        <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-sm">
-          {criteria.map((item) => {
-            const isEditing = editingId === item.id;
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center"
-              >
-                <div className="flex flex-1 items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={item.status === 'completed'}
-                    onChange={() => toggleStatus(item.id)}
-                    aria-label={`Mark "${item.criterion}" complete`}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600"
-                  />
-                  <div className="flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                        {item.requirementTitle}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                          item.approvalStatus === 'APPROVED'
-                            ? 'border-emerald-300 bg-emerald-100 text-emerald-800'
-                            : 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                        }`}
-                      >
-                        {item.approvalStatus}
-                      </span>
-                    </div>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 px-2.5 py-1 text-sm"
-                      />
-                    ) : (
-                      <p
-                        className={`text-sm ${
-                          item.status === 'completed'
-                            ? 'text-slate-400 line-through'
-                            : 'text-slate-800'
-                        }`}
-                      >
-                        {item.criterion}
-                      </p>
-                    )}
-                  </div>
-                </div>
+        <div className="space-y-4">
+          {grouped.map(([reqTitle, items]) => (
+            <div
+              key={reqTitle}
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+            >
+              <div className="border-b border-slate-100 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800">
+                {reqTitle}{' '}
+                <span className="ml-1 font-normal text-slate-500">
+                  ({items.length} {items.length === 1 ? 'criterion' : 'criteria'})
+                </span>
+              </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {isEditing ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => saveEdit(item.id)}
-                        className="rounded-md bg-indigo-600 p-1.5 text-white"
-                      >
-                        <Save className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="rounded-md border border-slate-200 p-1.5 text-slate-600"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => toggleApproval(item.id)}
-                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${
-                          item.approvalStatus === 'APPROVED'
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {item.approvalStatus === 'APPROVED' ? (
+              <div className="divide-y divide-slate-100">
+                {items.map((item) => {
+                  const isEditing = editingId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-col justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center"
+                    >
+                      <div className="flex flex-1 items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={item.status === 'completed'}
+                          onChange={() => toggleStatus(item.id)}
+                          aria-label={`Mark "${item.criterion}" complete`}
+                          className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600"
+                        />
+                        <div className="flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                item.approvalStatus === 'APPROVED'
+                                  ? 'border-emerald-300 bg-emerald-100 text-emerald-800'
+                                  : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                              }`}
+                            >
+                              {item.approvalStatus}
+                            </span>
+                            <span className="text-[11px] text-slate-400">
+                              {item.status === 'completed' ? 'Completed' : 'Pending'}
+                            </span>
+                          </div>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              value={editText}
+                              onChange={(e) => setEditText(e.target.value)}
+                              className="w-full rounded-md border border-slate-300 px-2.5 py-1 text-sm"
+                            />
+                          ) : (
+                            <p
+                              className={`text-sm ${
+                                item.status === 'completed'
+                                  ? 'text-slate-400 line-through'
+                                  : 'text-slate-800'
+                              }`}
+                            >
+                              {item.criterion}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {isEditing ? (
                           <>
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Approved
+                            <button
+                              type="button"
+                              onClick={() => saveEdit(item.id)}
+                              className="rounded-md bg-indigo-600 p-1.5 text-white"
+                            >
+                              <Save className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="rounded-md border border-slate-200 p-1.5 text-slate-600"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
                           </>
                         ) : (
                           <>
-                            <Check className="h-3.5 w-3.5" /> Approve
+                            <button
+                              type="button"
+                              onClick={() => toggleApproval(item.id)}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${
+                                item.approvalStatus === 'APPROVED'
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              {item.approvalStatus === 'APPROVED' ? (
+                                <>
+                                  <CheckCircle2 className="h-3.5 w-3.5" /> Approved
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="h-3.5 w-3.5" /> Approve
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingId(item.id);
+                                setEditText(item.criterion);
+                              }}
+                              aria-label="Edit criterion"
+                              className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDelete(item)}
+                              aria-label="Delete criterion"
+                              className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </>
                         )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(item.id);
-                          setEditText(item.criterion);
-                        }}
-                        aria-label="Edit criterion"
-                        className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item)}
-                        aria-label="Delete criterion"
-                        className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </>
-                  )}
-                </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete completion criterion?"
+        description={`Remove "${pendingDelete?.criterion ?? ''}" from Definition of Done?`}
+        confirmLabel="Delete"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            onChange(criteria.filter((c) => c.id !== pendingDelete.id));
+          }
+          setPendingDelete(null);
+        }}
+      />
     </div>
   );
 }

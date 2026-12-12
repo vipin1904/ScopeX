@@ -14,8 +14,11 @@ import {
   Table2,
   Trash2,
 } from 'lucide-react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { GuidedTourBar } from '../components/GuidedTourBar';
 import { OpenDecisionsSummary } from '../components/OpenDecisionsSummary';
 import { OriginalRequestPanel } from '../components/OriginalRequestPanel';
+import { Toast, type ToastMessage } from '../components/Toast';
 import { StatusLegend, WorkflowProgress } from '../components/WorkflowProgress';
 import { AmbiguityFindingsPanel } from '../features/analysis/AmbiguityFindingsPanel';
 import { ClientApprovalSharePanel } from '../features/approval/ClientApprovalSharePanel';
@@ -64,6 +67,16 @@ export function WorkspacePage() {
   } | null>(null);
   const [impactNotice, setImpactNotice] = useState<string | null>(null);
   const [isGeneratingDoD, setIsGeneratingDoD] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = (text: string, tone: 'success' | 'info' = 'success') => {
+    const idVal = String(Date.now());
+    setToast({ id: idVal, text, tone });
+    setTimeout(() => {
+      setToast((prev) => (prev?.id === idVal ? null : prev));
+    }, 2800);
+  };
 
   useEffect(() => {
     if (!id) return;
@@ -128,7 +141,6 @@ export function WorkspacePage() {
   const handleRequirementsChange = async (nextRequirements: RequirementItem[]) => {
     const prevRequirements = draft.requirements;
 
-    // Detect if an already-APPROVED requirement had its title/interpretation/status edited
     const editedApproved: Array<{
       previous: RequirementItem;
       updated: RequirementItem;
@@ -174,6 +186,7 @@ export function WorkspacePage() {
           setImpactNotice(
             `Change-Impact Analysis ran for "${pair.updated.title}" (${changeRecord.impacts.length} impact item(s) identified).`
           );
+          showToast('Change-Impact Analysis updated.', 'info');
         } catch {
           setImpactNotice(
             `Edited approved requirement "${pair.updated.title}". Could not reach backend impact analyzer.`
@@ -191,6 +204,7 @@ export function WorkspacePage() {
         draft.definitionOfDone ?? []
       );
       updateDraft((prev) => ({ ...prev, definitionOfDone: criteria }));
+      showToast(`Generated ${criteria.length} Definition of Done criteria.`);
     } finally {
       setIsGeneratingDoD(false);
     }
@@ -272,14 +286,7 @@ export function WorkspacePage() {
       };
     });
     setActiveTab('ledger');
-  };
-
-  const handleDeleteDraft = () => {
-    if (!window.confirm('Delete this scope draft from your browser storage?')) {
-      return;
-    }
-    deleteDraft(draft.id);
-    navigate('/drafts');
+    showToast(`Added "${decision.title}" to Scope Ledger.`);
   };
 
   const openMissingCount = draft.missingDecisions.filter(
@@ -343,8 +350,9 @@ export function WorkspacePage() {
   ];
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      {/* Workspace Header */}
+      <div className="no-print flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <input
             type="text"
@@ -371,7 +379,7 @@ export function WorkspacePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -381,7 +389,7 @@ export function WorkspacePage() {
           </Link>
           <button
             type="button"
-            onClick={handleDeleteDraft}
+            onClick={() => setConfirmDeleteOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -389,6 +397,9 @@ export function WorkspacePage() {
           </button>
         </div>
       </div>
+
+      {/* Optional First-Time Guided Walkthrough */}
+      <GuidedTourBar onSelectTab={(t) => setActiveTab(t)} />
 
       <WorkflowProgress draft={draft} activeTab={activeTab} />
 
@@ -426,141 +437,163 @@ export function WorkspacePage() {
         </div>
       )}
 
-      <OriginalRequestPanel
-        originalRequest={draft.originalRequest}
-        projectTypeLabel={projectTypeLabel}
-        highlightRange={highlightRange}
-      />
-
       <OpenDecisionsSummary draft={draft} />
 
-      {draft.ambiguityFindings && draft.ambiguityFindings.length > 0 && (
-        <AmbiguityFindingsPanel
-          findings={draft.ambiguityFindings}
-          onSelectPhrase={handleSelectAmbiguityPhrase}
-        />
-      )}
+      {/* Two-Panel Desktop Layout: LEFT = Original Request & Ambiguities | RIGHT = Workspace Tabs & Content */}
+      <div className="space-y-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+        <aside className="no-print space-y-4 lg:sticky lg:top-20 lg:col-span-4">
+          <OriginalRequestPanel
+            originalRequest={draft.originalRequest}
+            projectTypeLabel={projectTypeLabel}
+            highlightRange={highlightRange}
+          />
 
-      <StatusLegend />
+          {draft.ambiguityFindings && draft.ambiguityFindings.length > 0 && (
+            <AmbiguityFindingsPanel
+              findings={draft.ambiguityFindings}
+              onSelectPhrase={handleSelectAmbiguityPhrase}
+            />
+          )}
+        </aside>
 
-      <div
-        role="tablist"
-        aria-label="Scope workspace sections"
-        className="no-print flex gap-1 overflow-x-auto border-b border-slate-200 pb-px"
-      >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              role="tab"
-              aria-selected={active}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                active
-                  ? 'border-indigo-600 text-indigo-700'
-                  : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
-              }`}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-              {typeof tab.count === 'number' && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+        <div className="min-w-0 space-y-4 lg:col-span-8">
+          <StatusLegend />
+
+          <div
+            role="tablist"
+            aria-label="Scope workspace sections"
+            className="no-print flex gap-1 overflow-x-auto border-b border-slate-200 pb-px"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors sm:text-sm ${
                     active
-                      ? 'bg-indigo-100 text-indigo-700'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'border-indigo-600 text-indigo-700'
+                      : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        active
+                          ? 'bg-indigo-100 text-indigo-700'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <section className="pt-1">
+            {activeTab === 'ledger' && (
+              <ScopeLedger
+                requirements={draft.requirements}
+                selectedId={selectedReqId}
+                onSelect={handleSelectRequirement}
+                onChange={(reqs) => {
+                  void handleRequirementsChange(reqs);
+                }}
+              />
+            )}
+
+            {activeTab === 'missing' && (
+              <MissingDecisionsList
+                items={draft.missingDecisions}
+                onChange={(missingDecisions) =>
+                  updateDraft((prev) => ({ ...prev, missingDecisions }))
+                }
+                onAddToLedger={handleAddMissingToLedger}
+              />
+            )}
+
+            {activeTab === 'questions' && (
+              <ClientQuestionsList
+                questions={draft.questions}
+                onChange={(questions) =>
+                  updateDraft((prev) => ({ ...prev, questions }))
+                }
+              />
+            )}
+
+            {activeTab === 'deliverables' && (
+              <DeliverablesChecklist
+                deliverables={draft.deliverables}
+                onChange={(deliverables) =>
+                  updateDraft((prev) => ({ ...prev, deliverables }))
+                }
+              />
+            )}
+
+            {activeTab === 'dod' && (
+              <DefinitionOfDonePanel
+                requirements={draft.requirements}
+                criteria={draft.definitionOfDone ?? []}
+                onGenerate={handleGenerateDoD}
+                isGenerating={isGeneratingDoD}
+                onChange={(definitionOfDone) =>
+                  updateDraft((prev) => ({ ...prev, definitionOfDone }))
+                }
+              />
+            )}
+
+            {activeTab === 'impact' && (
+              <ChangeImpactPanel
+                changeHistory={draft.changeHistory ?? []}
+                onUpdateImpactDecision={handleUpdateImpactDecision}
+              />
+            )}
+
+            {activeTab === 'brief' && (
+              <ProjectBriefEditor
+                draft={draft}
+                onSaveCustomBrief={(customBriefMarkdown) =>
+                  updateDraft((prev) => ({ ...prev, customBriefMarkdown }))
+                }
+              />
+            )}
+
+            {activeTab === 'approval' && (
+              <ClientApprovalSharePanel
+                draft={draft}
+                onUpdateApproval={(clientApproval) =>
+                  updateDraft((prev) => ({ ...prev, clientApproval }))
+                }
+                onUpdateMeta={(patch) =>
+                  updateDraft((prev) => ({ ...prev, ...patch }))
+                }
+              />
+            )}
+          </section>
+        </div>
       </div>
 
-      <section className="pt-1">
-        {activeTab === 'ledger' && (
-          <ScopeLedger
-            requirements={draft.requirements}
-            selectedId={selectedReqId}
-            onSelect={handleSelectRequirement}
-            onChange={(reqs) => {
-              void handleRequirementsChange(reqs);
-            }}
-          />
-        )}
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Delete scope draft?"
+        description="This permanently removes this draft from your browser storage."
+        confirmLabel="Delete Draft"
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={() => {
+          setConfirmDeleteOpen(false);
+          deleteDraft(draft.id);
+          navigate('/drafts');
+        }}
+      />
 
-        {activeTab === 'missing' && (
-          <MissingDecisionsList
-            items={draft.missingDecisions}
-            onChange={(missingDecisions) =>
-              updateDraft((prev) => ({ ...prev, missingDecisions }))
-            }
-            onAddToLedger={handleAddMissingToLedger}
-          />
-        )}
-
-        {activeTab === 'questions' && (
-          <ClientQuestionsList
-            questions={draft.questions}
-            onChange={(questions) =>
-              updateDraft((prev) => ({ ...prev, questions }))
-            }
-          />
-        )}
-
-        {activeTab === 'deliverables' && (
-          <DeliverablesChecklist
-            deliverables={draft.deliverables}
-            onChange={(deliverables) =>
-              updateDraft((prev) => ({ ...prev, deliverables }))
-            }
-          />
-        )}
-
-        {activeTab === 'dod' && (
-          <DefinitionOfDonePanel
-            requirements={draft.requirements}
-            criteria={draft.definitionOfDone ?? []}
-            onGenerate={handleGenerateDoD}
-            isGenerating={isGeneratingDoD}
-            onChange={(definitionOfDone) =>
-              updateDraft((prev) => ({ ...prev, definitionOfDone }))
-            }
-          />
-        )}
-
-        {activeTab === 'impact' && (
-          <ChangeImpactPanel
-            changeHistory={draft.changeHistory ?? []}
-            onUpdateImpactDecision={handleUpdateImpactDecision}
-          />
-        )}
-
-        {activeTab === 'brief' && (
-          <ProjectBriefEditor
-            draft={draft}
-            onSaveCustomBrief={(customBriefMarkdown) =>
-              updateDraft((prev) => ({ ...prev, customBriefMarkdown }))
-            }
-          />
-        )}
-
-        {activeTab === 'approval' && (
-          <ClientApprovalSharePanel
-            draft={draft}
-            onUpdateApproval={(clientApproval) =>
-              updateDraft((prev) => ({ ...prev, clientApproval }))
-            }
-            onUpdateMeta={(patch) =>
-              updateDraft((prev) => ({ ...prev, ...patch }))
-            }
-          />
-        )}
-      </section>
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </main>
   );
 }

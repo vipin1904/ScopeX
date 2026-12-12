@@ -10,6 +10,7 @@ import {
   RefreshCw,
   ShieldOff,
 } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   createClientApprovalLinkAPI,
   fetchDeveloperApprovalStatusAPI,
@@ -40,6 +41,7 @@ export function ClientApprovalSharePanel({
   const [isRevoking, setIsRevoking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirmRevokeOpen, setConfirmRevokeOpen] = useState(false);
 
   const approval = draft.clientApproval;
   const currentVersion = draft.scopeVersion ?? 1;
@@ -95,15 +97,9 @@ export function ClientApprovalSharePanel({
     }
   };
 
-  const handleRevoke = async () => {
+  const handleRevokeConfirmed = async () => {
     if (!approval) return;
-    if (
-      !window.confirm(
-        'Revoke this client approval link? The client will no longer be able to submit a decision using it.'
-      )
-    ) {
-      return;
-    }
+    setConfirmRevokeOpen(false);
     setIsRevoking(true);
     setError(null);
     try {
@@ -331,7 +327,7 @@ export function ClientApprovalSharePanel({
                 {!approval.revoked && (
                   <button
                     type="button"
-                    onClick={handleRevoke}
+                    onClick={() => setConfirmRevokeOpen(true)}
                     disabled={isRevoking}
                     className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
                   >
@@ -344,6 +340,17 @@ export function ClientApprovalSharePanel({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmRevokeOpen}
+        title="Revoke client approval link?"
+        description="The client will no longer be able to submit a decision using this link."
+        confirmLabel="Revoke Link"
+        onCancel={() => setConfirmRevokeOpen(false)}
+        onConfirm={() => {
+          void handleRevokeConfirmed();
+        }}
+      />
     </div>
   );
 }
