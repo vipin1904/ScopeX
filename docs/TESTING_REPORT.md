@@ -1,11 +1,13 @@
-# ScopeX Testing Report (Round 3)
+# ScopeX Testing Report (Round 3 — Final)
 
 **Test Date:** 2026-12-12  
-**Test Environment:** Local (`http://localhost:5173` + `http://localhost:3001`) and Automated Vitest/Supertest Suites
+**Environments Verified:**
+- **Live Production:** `https://scope-x-atoj.vercel.app/` + `https://scopex-api.onrender.com/api/health`
+- **Local Automated Suites:** `npm run test:all` (Vitest + Supertest + React Testing Library)
 
 ---
 
-## 1. Automated Unit, Integration & API Tests (`npm run test:all`)
+## 1. Automated Unit, API & Edge-Case Tests (`npm run test:all`)
 
 | Suite | Test File | Tests Executed | Passed | Failed |
 | --- | --- | --- | --- | --- |
@@ -13,8 +15,8 @@
 | Frontend Round 3 (Impact, DoD, PDF Data) | `src/__tests__/round3.test.tsx` | 3 | 3 | 0 |
 | Backend Core & 10 Scenarios | `server/src/__tests__/analysis.test.ts` | 13 | 13 | 0 |
 | Backend 20-Case Evaluation Suite | `server/src/__tests__/evaluation.test.ts` | 1 | 1 | 0 |
-| Backend Round 3 (Impact, DoD, Approval Portal API) | `server/src/__tests__/round3.test.ts` | 4 | 4 | 0 |
-| **Total** | **5 Test Files** | **25** | **25** | **0** |
+| Backend Round 3 (Impact, DoD, Approval Portal API, Edge Cases) | `server/src/__tests__/round3.test.ts` | 5 | 5 | 0 |
+| **Total** | **5 Test Files** | **26** | **26** | **0** |
 
 ---
 
@@ -27,19 +29,23 @@
 
 ---
 
-## 3. End-to-End Browser Journeys (Local `http://localhost:5173`)
+## 3. Live Deployment E2E Browser Tests (`https://scope-x-atoj.vercel.app/`)
 
-| Journey | Expected Result | Actual Result | Status |
+| Test Case | Expected Outcome | Actual Outcome | Result |
 | --- | --- | --- | --- |
-| **J1: Sample 1 → Analyze → Ledger** | Extract requirements with verified quotes & Version `v1` | Extracted 7 requirements (`Engine: External AI + Quote Verifier`) | **PASS** |
-| **J2: Approve & Edit Approved Req → Change Impact** | Detect impacts when adding refunds & subscriptions; increment version | Version bumped to `v2`; 6 impacts identified; accepted `Refund & cancellation handling` | **PASS** |
-| **J3: Definition of Done → Approve → Download PDF** | Generate `SUGGESTED` criteria, allow approval, download multi-page PDF | Generated 10 criteria; approved 1; downloaded `ScopeX-Scope-v2-scope_54e5a2b8-f.pdf` (61,076 bytes) | **PASS** |
-| **J4: Client Approval Link → Incognito/Client Submit** | Open `/approve/:token`, submit `APPROVED` as `Priya Sharma` without login | Recorded `APPROVED` with timestamp; developer status updated | **PASS** |
-| **J5: Duplicate / Revoked / Expired / Outdated** | Block duplicate (`409`), revoked/expired (`410`), mark outdated on version bump | Verified via automated API tests in `server/src/__tests__/round3.test.ts` | **PASS** |
-| **J6: Console & Error Handling** | Zero uncaught console errors during workflow | 0 console errors observed across all E2E browser steps | **PASS** |
+| **Live Home Page (1440x900)** | Loads cleanly with Hero & Sample button | HTTP 200; `"Turn vague client requests into clear project scopes."` | **PASS** |
+| **Live Sample Analysis (`POST /api/analyze`)** | Render backend returns structured requirements | Returned 7 requirements, 10 missing decisions, 4 needing clarification | **PASS** |
+| **Approve & Edit Approved Req → Change Impact** | Version bumps; downstream impacts identified | Bumped to `v2`; 4 impacts detected (`Refund & cancellation handling`, etc.) | **PASS** |
+| **Definition of Done** | Generate `SUGGESTED` criteria & allow approval | Generated 3 criteria; approved 1st criterion | **PASS** |
+| **Client Approval Portal (`/approve/:token`)** | Client approves without login; timestamp recorded | `Priya Sharma` submitted `Approve Scope (v2)` → `Response Recorded: APPROVED` | **PASS** |
+| **Professional PDF Download** | Downloads multi-page Project Scope & Approval PDF | Downloaded `ScopeX-Scope-v2-scope_5ae85c3e-7.pdf` (53,708 bytes) | **PASS** |
+| **Mobile Responsive (`390x844`)** | Single-column layout, zero horizontal overflow | `375.2px` width inside `390px` viewport; 0px horizontal scroll | **PASS** |
+| **Console & Network Errors** | Zero uncaught console or HTTP >= 400 errors | 0 console errors; 0 failed network requests | **PASS** |
 
 ---
 
-## 4. Known Limitations Observed During Testing
+## 4. Security & Edge-Case Verification
 
-- On Render's free tier, the file-backed JSON approval store (`server/data/approvals.json`) resets if the server restarts or redeploys, and cold starts take ~30–50 seconds after 15 minutes of inactivity.
+- **Approval Token Security:** Confirmed raw tokens are never stored on disk (`approvals.json` stores SHA-256 hashes only); invalid tokens return `404`, revoked/expired links return `410`, duplicate submissions return `409`, wrong `x-owner-secret` returns `403`.
+- **Input Edge Cases:** Requests > 5,000 chars return `400`, invalid `projectType` returns `400`, multi-paragraph special-character requests return `200`, prompt injection is flagged safely without exposing secrets.
+- **Known Limitation:** Render free-tier local disk for `approvals.json` resets on instance restart/redeploy, and cold starts take ~30–50s after 15 minutes of inactivity.
