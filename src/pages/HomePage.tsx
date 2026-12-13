@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react';
 import { RequestInputForm } from '../features/analysis/RequestInputForm';
 import { analyzeClientRequest } from '../services/api';
@@ -8,7 +8,16 @@ import { DEMO_SCENARIOS, type ProjectType } from '../types/scope';
 
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (location.hash === '#analyze-input') {
+      document
+        .getElementById('analyze-input')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [location.hash]);
   const [serverError, setServerError] = useState<string | null>(null);
   const [externalSample, setExternalSample] = useState<{
     text: string;

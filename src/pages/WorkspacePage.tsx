@@ -73,6 +73,15 @@ export function WorkspacePage() {
   };
 
   useEffect(() => {
+    if (!moreMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreMenuOpen]);
+
+  useEffect(() => {
     if (!id) return;
     const found = getDraftById(id);
     setDraft(found ?? null);
